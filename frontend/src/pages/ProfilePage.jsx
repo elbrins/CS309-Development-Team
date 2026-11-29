@@ -61,5 +61,5 @@ export default function ProfilePage() {
 
       {message && <p>{message}</p>}
     </div>
-  );
+  )
 }

@@ -1,7 +1,13 @@
 module.exports = (err, req, res, next) => {
-  const status = err.statusCode || 500;
+  let status = err.statusCode || 500;
+  let message = err.message || "Server error";
+  if (err.name === "ValidationError") status = 400;
+  if (err.code === 11000) {
+    status = 409;
+    message = "Email already used";
+  }
   res.status(status).json({
-    message: err.message || "Server error",
+    message,
     ...(process.env.NODE_ENV !== "production" && { stack: err.stack }),
   });
 };

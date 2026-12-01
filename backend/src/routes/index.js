@@ -13,5 +13,7 @@ router.use("/books", bookRoutes);
 router.use("/books/:bookId/reviews", reviewRoutes);
 router.use("/reviews", reviewRoutes);
 router.use("/uploads", uploadRoutes);
+router.use("/reservations", require("./reservationRoutes"));
+
 
 module.exports = router;

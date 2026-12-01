@@ -6,6 +6,10 @@ module.exports = (err, req, res, next) => {
     status = 409;
     message = "Email already used";
   }
+  if (err.name === "CastError") {
+  status = 400;
+  message = "Invalid id";
+  }
   res.status(status).json({
     message,
     ...(process.env.NODE_ENV !== "production" && { stack: err.stack }),

@@ -12,7 +12,7 @@ const {
 router.get("/", getBooks);
 router.get("/:id", getBookById);
 
-// librarian بس
+// librarian Only
 router.post("/", protect, authorize("librarian"), createBook);
 router.put("/:id", protect, authorize("librarian"), updateBook);
 router.delete("/:id", protect, authorize("librarian"), deleteBook);

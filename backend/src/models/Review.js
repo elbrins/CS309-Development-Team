@@ -33,10 +33,8 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// منع تكرار التقييم لنفس الكتاب من نفس المستخدم
 reviewSchema.index({ book: 1, user: 1 }, { unique: true });
 
-// نفس تنسيق Book.js لإرجاع id بدل _id وحذف __v
 reviewSchema.set("toJSON", {
   transform: (doc, ret) => {
     ret.id = ret._id.toString();

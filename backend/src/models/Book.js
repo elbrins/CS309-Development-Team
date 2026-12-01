@@ -35,14 +35,12 @@ const bookSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// أول ما الكتاب يتعمل، النسخ المتاحة = كل النسخ
 bookSchema.pre("validate", function () {
   if (this.isNew && this.availableCopies == null) {
     this.availableCopies = this.totalCopies;
   }
 });
 
-// الشكل اللي بيرجع للفرونت حسب API Contract
 bookSchema.set("toJSON", {
   transform: (doc, ret) => {
     ret.id = ret._id.toString();

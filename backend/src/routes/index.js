@@ -8,6 +8,7 @@ router.get("/health", (req, res) => {
 });
 
 router.use("/auth", require("./authRoutes"));
+
 router.use("/books", bookRoutes);
 router.use("/books/:bookId/reviews", reviewRoutes);
 router.use("/reviews", reviewRoutes);

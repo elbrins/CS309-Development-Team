@@ -11,7 +11,6 @@ const EDITABLE_FIELDS = [
   "totalCopies",
 ];
 
-// ياخد الحقول المسموحة بس من الـ body
 function pickFields(body = {}) {
   const data = {};
   for (const field of EDITABLE_FIELDS) {
@@ -20,7 +19,6 @@ function pickFields(body = {}) {
   return data;
 }
 
-// يحوّل أخطاء Mongoose لرسايل واضحة بالـ status الصح
 function handleDbError(err) {
   if (err.name === "ValidationError") {
     const first = Object.values(err.errors)[0];
@@ -56,14 +54,12 @@ async function getBooks(req, res) {
 
   const filter = {};
 
-  // 1) البحث بالعنوان أو المؤلف
   const searchTerm = String(req.query.search || req.query.q || "").trim();
   if (searchTerm) {
     const regex = new RegExp(escapeRegex(searchTerm), "i");
     filter.$or = [{ title: regex }, { author: regex }];
   }
 
-  // 2) الفلترة حسب التصنيف
   const categoryParam = String(req.query.category || "").trim();
   if (categoryParam && categoryParam.toLowerCase() !== "all") {
     const categories = categoryParam
@@ -80,7 +76,6 @@ async function getBooks(req, res) {
     }
   }
 
-  // 3) الفلترة حسب التوفر
   if (req.query.available !== undefined && String(req.query.available).trim() !== "") {
     const availableVal = String(req.query.available).trim().toLowerCase();
     if (availableVal === "true") {
@@ -123,7 +118,6 @@ async function updateBook(req, res) {
   const book = await findBookOr404(req.params.id);
   const data = pickFields(req.body);
 
-  // لو عدد النسخ الكلي اتغير، النسخ المتاحة تتغير بنفس الفرق
   if (data.totalCopies !== undefined) {
     const newTotal = Number(data.totalCopies);
     if (!Number.isInteger(newTotal) || newTotal < 0) {
@@ -153,8 +147,6 @@ async function updateBook(req, res) {
 async function deleteBook(req, res) {
   const book = await findBookOr404(req.params.id);
 
-  // منع الحذف لو فيه حجوزات أو استعارات مفتوحة
-  // (بيشتغل تلقائي أول ما موديلات Reservation و Loan تتضاف في تاسك 5)
   const { Reservation, Loan } = mongoose.models;
   const [openReservations, openLoans] = await Promise.all([
     Reservation ?

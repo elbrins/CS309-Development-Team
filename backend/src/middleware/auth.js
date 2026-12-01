@@ -1,29 +1,26 @@
 const jwt = require("jsonwebtoken");
-const AppError = require("../utils/AppError");
+const User = require("../models/User");
 
-function protect(req, res, next) {
-  const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-
-  if (!token) {
-    return next(new AppError("Not authenticated", 401));
-  }
-
+exports.protect = async (req, res, next) => {
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+    if (!token) return res.status(401).json({ message: "Please log in" });
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+    if (!user) return res.status(401).json({ message: "User no longer exists" });
+
+    req.user = user;
     next();
   } catch (err) {
-    next(new AppError("Invalid or expired token", 401));
+    res.status(401).json({ message: "Invalid or expired token" });
   }
-}
+};
 
-function authorize(...roles) {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return next(new AppError("Not allowed", 403));
-    }
-    next();
-  };
-}
-
-module.exports = { protect, authorize };
+exports.restrictTo = (...roles) => (req, res, next) => {
+  if (!roles.includes(req.user.role)) {
+    return res.status(403).json({ message: "You are not allowed to do this" });
+  }
+  next();
+};

@@ -40,7 +40,6 @@ async function findReviewOr404(reviewId) {
   return review;
 }
 
-// إعادة حساب averageRating و reviewCount للكتاب في Book model
 async function recalculateBookRating(bookId) {
   const stats = await Review.aggregate([
     { $match: { book: new mongoose.Types.ObjectId(bookId) } },

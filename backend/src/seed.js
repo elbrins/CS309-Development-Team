@@ -4,46 +4,9 @@ const User = require("./models/User");
 const Book = require("./models/Book");
 
 const seedUsers = [
-  {
-    name: "System Admin",
-    email: "admin@library.edu",
-    password: "Password123!",
-    role: "admin",
-    isApproved: true,
-    phone: "01000000001",
-    department: "Administration",
-    studentId: "",
-  },
-  {
-    name: "Main Librarian",
-    email: "librarian@library.edu",
-    password: "Password123!",
-    role: "librarian",
-    isApproved: true,
-    phone: "01000000002",
-    department: "Library Services",
-    studentId: "",
-  },
-  {
-    name: "Antonyous Student",
-    email: "student1@library.edu",
-    password: "Password123!",
-    role: "student",
-    isApproved: true,
-    phone: "01000000003",
-    department: "Computer Science",
-    studentId: "20231001",
-  },
-  {
-    name: "Sara Student",
-    email: "student2@library.edu",
-    password: "Password123!",
-    role: "student",
-    isApproved: true,
-    phone: "01000000004",
-    department: "Mathematics",
-    studentId: "20231002",
-  },
+  { name: "Main Librarian", email: "librarian@library.edu", password: "Password123!", role: "librarian" },
+  { name: "Antonyous Student", email: "student1@library.edu", password: "Password123!", role: "student" },
+  { name: "Sara Student", email: "student2@library.edu", password: "Password123!", role: "student" },
 ];
 
 const seedBooks = [
@@ -55,7 +18,6 @@ const seedBooks = [
       "Practical guidelines for writing readable, maintainable, and clean code.",
     totalCopies: 5,
     availableCopies: 5,
-    coverImage: "",
   },
   {
     title: "Introduction to Algorithms",
@@ -65,7 +27,6 @@ const seedBooks = [
       "Comprehensive reference covering data structures, graph algorithms, and complexity.",
     totalCopies: 4,
     availableCopies: 4,
-    coverImage: "",
   },
   {
     title: "Designing Data-Intensive Applications",
@@ -75,7 +36,6 @@ const seedBooks = [
       "Deep dive into replication, partitioning, consensus, and scalable storage systems.",
     totalCopies: 3,
     availableCopies: 3,
-    coverImage: "",
   },
   {
     title: "Database System Concepts",
@@ -85,7 +45,6 @@ const seedBooks = [
       "Core principles of relational databases, indexing, transactions, and concurrency.",
     totalCopies: 6,
     availableCopies: 6,
-    coverImage: "",
   },
 ];
 

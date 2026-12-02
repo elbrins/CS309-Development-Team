@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Book = require("../models/Book");
 const Review = require("../models/Review");
+const Loan = require("../models/Loan");
 const AppError = require("../utils/AppError");
 
 function handleReviewDbError(err) {
@@ -90,6 +91,18 @@ async function createOrUpdateReview(req, res) {
     throw new AppError("Not authenticated", 401);
   }
 
+  if (req.user.role !== "student") {
+    throw new AppError("Only students can review books", 403);
+  }
+  const returned = await Loan.exists({
+    user: userId,
+    book: book._id,
+    returnedAt: { $ne: null },
+  });
+  if (!returned) {
+    throw new AppError("You can only review a book after returning it", 403);
+  }
+
   const rating = Number(req.body.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new AppError("Rating must be a whole number from 1 to 5", 400);
@@ -132,7 +145,7 @@ async function deleteReview(req, res) {
 
   const userId = req.user?.id || req.user?._id;
   const isOwner = review.user.toString() === String(userId);
-  const isStaff = req.user?.role === "admin" || req.user?.role === "librarian";
+  const isStaff = req.user?.role === "librarian";
 
   if (!isOwner && !isStaff) {
     throw new AppError("Not allowed", 403);

@@ -1,5 +1,5 @@
 import React from 'react';
-
+import { LoadingBox, EmptyBox, ErrorBox } from "./components/UiStatus";
 const books = [
     {
         id: 1,
@@ -38,43 +38,48 @@ export default function BookCatalog() {
                 <h2 style={styles.heading}>Book Catalog</h2>
                 <p style={styles.subtext}>Browse available books in the library</p>
 
-                <div style={styles.grid}>
-                    {books.map((book) => (
-                        <div key={book.id} style={styles.card}>
-                            <img src={book.cover} alt={book.title} style={styles.image} />
-
-                            <div style={styles.body}>
-                <span
-                    style={{
-                        ...styles.badge,
-                        backgroundColor: book.available ? '#eeeeff' : '#fee2e2',
-                        color: book.available ? '#5b5ce6' : '#dc2626',
-                    }}
-                >
-                  {book.available ? 'Available' : 'Checked Out'}
-                </span>
-
-                                <h3 style={styles.bookTitle}>{book.title}</h3>
-                                <p style={styles.bookAuthor}>{book.author}</p>
-
-                                <button
-                                    type="button"
-                                    disabled={!book.available}
-                                    style={{
-                                        ...styles.btn,
-                                        backgroundColor: book.available ? '#5b5ce6' : '#e5e7eb',
-                                        color: book.available ? '#ffffff' : '#9ca3af',
-                                        cursor: book.available ? 'pointer' : 'not-allowed',
-                                    }}
-                                >
-                                    {book.available ? 'View Details' : 'Unavailable'}
-                                </button>
+                {books.length === 0 ? (
+                    <EmptyBox
+                        title="No books available"
+                        description="There are currently no books in the catalog."
+                    />
+                ) : (
+                    <div style={styles.grid}>
+                        {books.map((book) => (
+                            <div key={book.id} style={styles.card}>
+                                <img src={book.cover} alt={book.title} style={styles.image} />
+                                <div style={styles.body}>
+                  <span
+                      style={{
+                          ...styles.badge,
+                          backgroundColor: book.available ? "#eef2ff" : "#fee2e2",
+                          color: book.available ? "#4f46e5" : "#dc2626",
+                      }}
+                  >
+                    {book.available ? "Available" : "Checked Out"}
+                  </span>
+                                    <h3 style={styles.bookTitle}>{book.title}</h3>
+                                    <p style={styles.bookAuthor}>{book.author}</p>
+                                    <button
+                                        type="button"
+                                        disabled={!book.available}
+                                        style={{
+                                            ...styles.btn,
+                                            backgroundColor: book.available ? "#4f46e5" : "#e5e7eb",
+                                            color: book.available ? "#ffffff" : "#9ca3af",
+                                            cursor: book.available ? "pointer" : "not-allowed",
+                                        }}
+                                    >
+                                        {book.available ? "View Details" : "Unavailable"}
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
+
     );
 }
 

@@ -16,6 +16,7 @@ router.use("/reviews", reviewRoutes);
 router.use("/uploads", uploadRoutes);
 router.use("/profile", profileRoutes);
 router.use("/reservations", require("./reservationRoutes"));
+router.use("/loans", require("./loanRoutes"));
 
 
 module.exports = router;

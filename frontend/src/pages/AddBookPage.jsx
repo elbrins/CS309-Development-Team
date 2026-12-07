@@ -62,10 +62,10 @@ export default function AddBookPage() {
 
   if (loading) {
     return (
-        <LoadingBox
-            title="Saving book..."
-            description="Please wait while updating the catalog."
-        />
+      <LoadingBox
+        title="Saving book..."
+        description="Please wait while updating the catalog."
+      />
     );
   }
 
@@ -74,86 +74,91 @@ export default function AddBookPage() {
   }
 
   return (
-      <div>
-        <h2>Add Book</h2>
+    <div>
+      <h2>Add Book</h2>
+      <form onSubmit={handleSubmit}>
+        <div>
+          <label>Title: </label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Book title"
+          />
+        </div>
 
-        <form onSubmit={handleSubmit}>
-          <div>
-            <label>Title: </label>
-            <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Book title"
-            />
-          </div>
+        <div>
+          <label>Author: </label>
+          <input
+            type="text"
+            value={author}
+            onChange={(e) => setAuthor(e.target.value)}
+            placeholder="Author name"
+          />
+        </div>
 
-          <div>
-            <label>Author: </label>
-            <input
-                type="text"
-                value={author}
-                onChange={(e) => setAuthor(e.target.value)}
-                placeholder="Author name"
-            />
-          </div>
+        <div>
+          <label>Category: </label>
+          <input
+            type="text"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="e.g. Programming, Science, History"
+          />
+        </div>
 
-          <div>
-            <label>Category: </label>
-            <input
-                type="text"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="e.g. Programming, Science, History"
-            />
-          </div>
+        <div>
+          <label>Copies: </label>
+          <input
+            type="number"
+            min="1"
+            value={copies}
+            onChange={(e) => setCopies(e.target.value)}
+          />
+        </div>
 
-          <div>
-            <label>Copies: </label>
-            <input
-                type="number"
-                min="1"
-                value={copies}
-                onChange={(e) => setCopies(e.target.value)}
-            />
-          </div>
+        <div>
+          <label>Cover URL: </label>
+          <input
+            type="text"
+            value={cover}
+            onChange={(e) => setCover(e.target.value)}
+            placeholder="https://example.com/cover.jpg"
+          />
+        </div>
 
-          <div>
-            <label>Cover URL: </label>
-            <input
-                type="text"
-                value={cover}
-                onChange={(e) => setCover(e.target.value)}
-                placeholder="https://example.com/cover.jpg"
-            />
-          </div>
+        <button type="submit">Add Book</button>
+      </form>
 
-          <button type="submit">Add Book</button>
-        </form>
+      {message && <p>{message}</p>}
 
-        {message && <p>{message}</p>}
-
-        <h3>Added Books ({books.length})</h3>
-        {books.length === 0 ? (
-            <EmptyBox
-                title="No books added yet"
-                description="Use the form above to add a book to the catalog."
-            />
-        ) : (
-            <ul>
-              {books.map((book) => (
-                  <li key={book.id}>
-                    <strong>{book.title}</strong> - {book.author} ({book.category}) |
-                    Copies: {book.copies}
-                    {book.cover && (
-                        <div>
-                          <img src={book.cover} alt={book.title} width="80" />
-                        </div>
-                    )}
-                  </li>
-              ))}
-            </ul>
-        )}
-      </div>
+      <h3>Added Books ({books.length})</h3>
+      {books.length === 0 ? (
+        <EmptyBox
+          title="No books added yet"
+          description="Use the form above to add a book to the catalog."
+        />
+      ) : (
+        <ul>
+          {books.map((book) => (
+            <li key={book.id}>
+              <strong>{book.title}</strong> - {book.author} ({book.category}) |
+              Copies: {book.copies}
+              {book.cover && (
+                <div>
+                  <img src={book.cover} alt={book.title} width="80" />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
+}
+
+import BookForm from "../components/BookForm";
+
+export default function AddBookPage() {
+  return <BookForm mode="add" />;
 }

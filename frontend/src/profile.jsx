@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
+import { LoadingBox, EmptyBox, ErrorBox } from './components/UIStatus';
 
 export default function Profile() {
     const [isEditing, setIsEditing] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
 
     const [user, setUser] = useState({
         fullName: 'NAME',
@@ -17,8 +20,42 @@ export default function Profile() {
 
     const handleToggleEdit = (e) => {
         e.preventDefault();
-        setIsEditing((prev) => !prev);
+        setError('');
+        if (isEditing) {
+            setLoading(true);
+            try {
+                setIsEditing(false);
+            } catch (err) {
+                setError(err?.message || 'Failed to save profile changes.');
+            } finally {
+                setLoading(false);
+            }
+        } else {
+            setIsEditing(true);
+        }
     };
+
+    if (loading) {
+        return (
+            <LoadingBox
+                title="Saving profile..."
+                description="Please wait while updating your profile details."
+            />
+        );
+    }
+
+    if (error) {
+        return <ErrorBox title="Something went wrong" description={error} />;
+    }
+
+    if (!user) {
+        return (
+            <EmptyBox
+                title="No profile found"
+                description="Profile information is unavailable."
+            />
+        );
+    }
 
     return (
         <div style={styles.page}>

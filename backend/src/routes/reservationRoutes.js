@@ -4,8 +4,11 @@ const {
   createReservation, myReservations, listReservations, cancelReservation,
 } = require("../controllers/reservationController");
 
+const { checkout } = require("../controllers/loanController");
+
 router.use(protect);
 
+router.post("/:id/checkout", restrictTo("librarian"), checkout);
 router.post("/", restrictTo("student"), createReservation);
 router.get("/mine", restrictTo("student"), myReservations);
 router.get("/", restrictTo("librarian"), listReservations);

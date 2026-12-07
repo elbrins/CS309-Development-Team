@@ -6,7 +6,7 @@ const { uploadBookCover } = require("../controllers/uploadController");
 router.post(
   "/cover",
   protect,
-  restrictTo("librarian", "admin"),
+  restrictTo("librarian"),
   uploadCover.single("cover"),
   uploadBookCover,
 );

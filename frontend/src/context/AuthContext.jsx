@@ -1,63 +1,62 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { api, getToken, setToken } from "../api";
 
 const AuthContext = createContext(null);
-const STORAGE_KEY = "library_auth_user";
+const USER_KEY = "library_user";
+
+function readSavedUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY));
+  } catch {
+    return null;
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUserState] = useState(readSavedUser);
+  const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    try {
-      if (user) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-      } else {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    } catch {
-      
-    }
-  }, [user]);
-
-  const login = (userData) => {
-    setUser({
-      name: userData.name || "Library Member",
-      email: userData.email || "",
-      role: (userData.role || "student").toLowerCase(),
-      token: userData.token || null,
-    });
+  const saveUser = (u) => {
+    if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
+    else localStorage.removeItem(USER_KEY);
+    setUserState(u);
   };
+
+  // On page load: if we have a token, ask the server who we are (and drop it if it expired).
+  useEffect(() => {
+    (async () => {
+      if (getToken()) {
+        try {
+          const { user: u } = await api("/auth/me");
+          saveUser(u);
+        } catch (err) {
+          if (err.status === 401) {
+            setToken(null);
+            saveUser(null);
+          }
+        }
+      }
+      setReady(true);
+    })();
+  }, []);
+
+  const login = async (email, password) => {
+    const { token, user: u } = await api("/auth/login", { method: "POST", body: { email, password } });
+    setToken(token);
+    saveUser(u);
+    return u;
+  };
+
+  const register = (data) => api("/auth/register", { method: "POST", body: data });
 
   const logout = () => {
-    setUser(null);
-  };
-
-  const switchRoleDemo = (role) => {
-    const lowerRole = role.toLowerCase();
-    setUser((prev) => ({
-      name: prev?.name || "Demo User",
-      email: prev?.email || "demo@library.edu",
-      token: prev?.token || null,
-      role: lowerRole,
-    }));
+    setToken(null);
+    saveUser(null);
   };
 
   return (
     <AuthContext.Provider
-      value={{
-        user,
-        role: user?.role || null,
-        isAuthenticated: Boolean(user),
-        login,
-        logout,
-        switchRoleDemo,
-      }}
+      value={{ user, ready, role: user?.role || null, isAuthenticated: Boolean(user), login, register, logout, saveUser }}
     >
       {children}
     </AuthContext.Provider>
@@ -66,8 +65,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error("useAuth must be used inside an AuthProvider");
-  }
+  if (!ctx) throw new Error("useAuth must be used inside an AuthProvider");
   return ctx;
 }

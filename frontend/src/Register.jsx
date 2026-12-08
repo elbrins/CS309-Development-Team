@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
+import { LoadingBox, ErrorBox } from "./components/UIStatus";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "", role: "student" });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -26,6 +29,7 @@ function Register() {
   const handleSubmit = async (ev) => {
     ev.preventDefault();
     setServerError("");
+    setError("");
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -36,10 +40,24 @@ function Register() {
       navigate("/login", { state: { registered: true } });
     } catch (err) {
       setServerError(err.message);
+      setError(err?.message || "Failed to submit registration form.");
     } finally {
       setLoading(false);
     }
   };
+
+  if (loading) {
+    return (
+      <LoadingBox
+        title="Creating account..."
+        description="Please wait while submitting your registration."
+      />
+    );
+  }
+
+  if (error) {
+    return <ErrorBox title="Registration failed" description={error} />;
+  }
 
   return (
     <div className="app">

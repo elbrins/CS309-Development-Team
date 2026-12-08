@@ -18,6 +18,7 @@ export default function Layout() {
         <nav className="lib-nav-links">
           <NavLink to="/" end className={link}>Home</NavLink>
           <NavLink to="/catalog" className={link}>Catalog</NavLink>
+          <NavLink to="/digital-library" className={link}>E-Library</NavLink>
           {role === "student" && (
             <>
               <NavLink to="/basket" className={link}>Basket ({items.length})</NavLink>

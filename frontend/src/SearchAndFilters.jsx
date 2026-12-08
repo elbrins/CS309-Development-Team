@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { LoadingBox, EmptyBox, ErrorBox } from "./components/UIStatus";
 
 const booksCatalog = [
     { id: 1, title: "Clean Code", author: "Robert C. Martin", category: "Programming", available: true },
@@ -12,6 +13,8 @@ export default function SearchAndFilters() {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("ALL");
     const [availability, setAvailability] = useState("ALL");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
     const categories = useMemo(
         () => ["ALL", ...new Set(booksCatalog.map((book) => book.category))],
@@ -19,31 +22,57 @@ export default function SearchAndFilters() {
     );
 
     const filteredBooks = useMemo(() => {
-        const query = searchQuery.trim().toLowerCase();
+        try {
+            const query = searchQuery.trim().toLowerCase();
 
-        return booksCatalog.filter((book) => {
-            const matchesQuery =
-                !query ||
-                book.title.toLowerCase().includes(query) ||
-                book.author.toLowerCase().includes(query);
+            return booksCatalog.filter((book) => {
+                const matchesQuery =
+                    !query ||
+                    book.title.toLowerCase().includes(query) ||
+                    book.author.toLowerCase().includes(query);
 
-            const matchesCategory =
-                selectedCategory === "ALL" || book.category === selectedCategory;
+                const matchesCategory =
+                    selectedCategory === "ALL" || book.category === selectedCategory;
 
-            const matchesAvailability =
-                availability === "ALL" ||
-                (availability === "AVAILABLE" && book.available) ||
-                (availability === "UNAVAILABLE" && !book.available);
+                const matchesAvailability =
+                    availability === "ALL" ||
+                    (availability === "AVAILABLE" && book.available) ||
+                    (availability === "UNAVAILABLE" && !book.available);
 
-            return matchesQuery && matchesCategory && matchesAvailability;
-        });
+                return matchesQuery && matchesCategory && matchesAvailability;
+            });
+        } catch (err) {
+            setError(err?.message || "Failed to filter books.");
+            return [];
+        }
     }, [searchQuery, selectedCategory, availability]);
 
     const handleResetFilters = () => {
-        setSearchQuery("");
-        setSelectedCategory("ALL");
-        setAvailability("ALL");
+        setError("");
+        setLoading(true);
+        try {
+            setSearchQuery("");
+            setSelectedCategory("ALL");
+            setAvailability("ALL");
+        } catch (err) {
+            setError(err?.message || "Failed to reset filters.");
+        } finally {
+            setLoading(false);
+        }
     };
+
+    if (loading) {
+        return (
+            <LoadingBox
+                title="Filtering books..."
+                description="Please wait while updating search results."
+            />
+        );
+    }
+
+    if (error) {
+        return <ErrorBox title="Something went wrong" description={error} />;
+    }
 
     return (
         <div style={styles.page}>
@@ -96,9 +125,9 @@ export default function SearchAndFilters() {
                     </div>
 
                     <div style={styles.toolbar}>
-            <span style={styles.resultsCount}>
-              Showing {filteredBooks.length} {filteredBooks.length === 1 ? "book" : "books"}
-            </span>
+                        <span style={styles.resultsCount}>
+                            Showing {filteredBooks.length} {filteredBooks.length === 1 ? "book" : "books"}
+                        </span>
 
                         {(searchQuery || selectedCategory !== "ALL" || availability !== "ALL") && (
                             <button type="button" onClick={handleResetFilters} style={styles.linkButton}>
@@ -108,7 +137,10 @@ export default function SearchAndFilters() {
                     </div>
 
                     {filteredBooks.length === 0 ? (
-                        <p style={styles.emptyText}>No books match your current search or filter criteria.</p>
+                        <EmptyBox
+                            title="No matching books"
+                            description="No books match your current search or filter criteria."
+                        />
                     ) : (
                         <div style={styles.resultsGrid}>
                             {filteredBooks.map((book) => (
@@ -120,15 +152,15 @@ export default function SearchAndFilters() {
                                     </div>
 
                                     <div style={styles.cardFooter}>
-                    <span
-                        style={{
-                            fontSize: "12px",
-                            fontWeight: 600,
-                            color: book.available ? "#16a34a" : "#dc2626",
-                        }}
-                    >
-                      {book.available ? "Available" : "Unavailable"}
-                    </span>
+                                        <span
+                                            style={{
+                                                fontSize: "12px",
+                                                fontWeight: 600,
+                                                color: book.available ? "#16a34a" : "#dc2626",
+                                            }}
+                                        >
+                                            {book.available ? "Available" : "Unavailable"}
+                                        </span>
                                     </div>
                                 </div>
                             ))}

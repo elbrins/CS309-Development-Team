@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './api';
 import { useAuth } from './context/AuthContext';
+import { LoadingBox, EmptyBox, ErrorBox } from './components/UIStatus';
 
 export default function Profile() {
     const { saveUser } = useAuth();
@@ -10,6 +11,7 @@ export default function Profile() {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         api('/profile')
@@ -45,6 +47,45 @@ export default function Profile() {
             setSaving(false);
         }
     };
+
+    const handleToggleEdit = (e) => {
+        e.preventDefault();
+        setError('');
+        if (isEditing) {
+            setLoading(true);
+            try {
+                setIsEditing(false);
+            } catch (err) {
+                setError(err?.message || 'Failed to save profile changes.');
+            } finally {
+                setLoading(false);
+            }
+        } else {
+            setIsEditing(true);
+        }
+    };
+
+    if (loading) {
+        return (
+            <LoadingBox
+                title="Saving profile..."
+                description="Please wait while updating your profile details."
+            />
+        );
+    }
+
+    if (error) {
+        return <ErrorBox title="Something went wrong" description={error} />;
+    }
+
+    if (!user) {
+        return (
+            <EmptyBox
+                title="No profile found"
+                description="Profile information is unavailable."
+            />
+        );
+    }
 
     const handleCancel = () => {
         setName(profile.name);

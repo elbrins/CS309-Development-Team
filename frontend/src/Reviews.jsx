@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { LoadingBox, EmptyBox, ErrorBox } from "./components/UIStatus";
 
 const INITIAL_BOOKS = [
     {
@@ -136,12 +137,12 @@ function StarRatingInput({ value, onChange }) {
 }
 
 export default function Reviews({
-    book: singleBook = null,
-    books: initialBooksProp = INITIAL_BOOKS,
-    currentUser = { name: "Ahmed Mohamed", role: "Student" },
-    hasReturned,
-    onReviewAdded,
-}) {
+                                    book: singleBook = null,
+                                    books: initialBooksProp = INITIAL_BOOKS,
+                                    currentUser = { name: "Ahmed Mohamed", role: "Student" },
+                                    hasReturned,
+                                    onReviewAdded,
+                                }) {
     const normalizedInitialBooks = useMemo(() => {
         if (singleBook) {
             return [
@@ -169,10 +170,13 @@ export default function Reviews({
         setBooks(normalizedInitialBooks);
         setSelectedBookId(normalizedInitialBooks[0]?.id ?? null);
     }, [normalizedInitialBooks]);
+
     const [rating, setRating] = useState(0);
     const [comment, setComment] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
     const activeBook = useMemo(
         () => books.find((b) => b.id === selectedBookId) || books[0],
@@ -207,17 +211,26 @@ export default function Reviews({
     };
 
     const handleReturnBook = (bookId) => {
-        setBooks((prev) =>
-            prev.map((b) =>
-                b.id === bookId ? { ...b, borrowStatus: "Returned" } : b
-            )
-        );
-        setErrorMessage("");
-        setSuccessMessage("Book marked as returned. You can now add your review.");
+        setError("");
+        setLoading(true);
+        try {
+            setBooks((prev) =>
+                prev.map((b) =>
+                    b.id === bookId ? { ...b, borrowStatus: "Returned" } : b
+                )
+            );
+            setErrorMessage("");
+            setSuccessMessage("Book marked as returned. You can now add your review.");
+        } catch (err) {
+            setError(err?.message || "Failed to update book return status.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleSubmitReview = (e) => {
         e.preventDefault();
+        setError("");
         setErrorMessage("");
         setSuccessMessage("");
 
@@ -237,33 +250,58 @@ export default function Reviews({
             return;
         }
 
-        const newReview = {
-            id: Date.now(),
-            user: currentUser.name,
-            rating,
-            comment: trimmedComment,
-            date: new Date().toISOString().split("T")[0],
-        };
+        setLoading(true);
+        try {
+            const newReview = {
+                id: Date.now(),
+                user: currentUser.name,
+                rating,
+                comment: trimmedComment,
+                date: new Date().toISOString().split("T")[0],
+            };
 
-        setBooks((prev) =>
-            prev.map((b) =>
-                b.id === activeBook.id
-                    ? { ...b, reviews: [newReview, ...b.reviews] }
-                    : b
-            )
-        );
+            setBooks((prev) =>
+                prev.map((b) =>
+                    b.id === activeBook.id
+                        ? { ...b, reviews: [newReview, ...b.reviews] }
+                        : b
+                )
+            );
 
-        if (onReviewAdded) {
-            onReviewAdded(activeBook.id, newReview);
+            if (onReviewAdded) {
+                onReviewAdded(activeBook.id, newReview);
+            }
+
+            setRating(0);
+            setComment("");
+            setSuccessMessage("Your review has been published.");
+        } catch (err) {
+            setError(err?.message || "Failed to submit review.");
+        } finally {
+            setLoading(false);
         }
-
-        setRating(0);
-        setComment("");
-        setSuccessMessage("Your review has been published.");
     };
 
+    if (loading) {
+        return (
+            <LoadingBox
+                title="Processing review..."
+                description="Please wait while updating reviews."
+            />
+        );
+    }
+
+    if (error) {
+        return <ErrorBox title="Something went wrong" description={error} />;
+    }
+
     if (!activeBook) {
-        return null;
+        return (
+            <EmptyBox
+                title="No books available"
+                description="No books found to display reviews."
+            />
+        );
     }
 
     const badgeStyle =
@@ -428,9 +466,10 @@ export default function Reviews({
                     </div>
 
                     {activeBook.reviews.length === 0 ? (
-                        <p style={styles.emptyText}>
-                            No reviews yet for this book. Be the first student to review it after returning!
-                        </p>
+                        <EmptyBox
+                            title="No reviews yet"
+                            description="No reviews yet for this book. Be the first student to review it after returning!"
+                        />
                     ) : (
                         <div style={styles.reviewsList}>
                             {activeBook.reviews.map((rev) => (

@@ -42,3 +42,24 @@ export async function api(path, { method = "GET", body, formData } = {}) {
 
 // Mongo ids come back as "id" (from our toJSON), but populated sub-documents may use "_id".
 export const idOf = (x) => (x && (x.id || x._id)) || "";
+
+export async function getDigitalResources() {
+  const data = await api("/digital");
+  return data.resources || [];
+}
+
+export async function uploadDigitalPdf({ bookId, file }) {
+  const formData = new FormData();
+  formData.append("bookId", bookId);
+  formData.append("pdf", file);
+  const data = await api("/digital", { method: "POST", formData });
+  return data.resource || data;
+}
+
+export async function setDigitalApproval(resourceId, approved) {
+  const data = await api(`/digital/${resourceId}/approval`, {
+    method: "PATCH",
+    body: { approved },
+  });
+  return data.resource || data;
+}

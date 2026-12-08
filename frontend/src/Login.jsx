@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
+import { LoadingBox, ErrorBox } from "./components/UIStatus";
 
 function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -15,10 +17,12 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
     if (!email.trim() || !password) {
       setError("Please enter your email and password.");
       return;
     }
+
     setLoading(true);
     try {
       await login(email.trim(), password);
@@ -30,6 +34,19 @@ function Login() {
     }
   };
 
+  if (loading) {
+    return (
+      <LoadingBox
+        title="Signing in..."
+        description="Please wait while logging into your account."
+      />
+    );
+  }
+
+  if (error) {
+    return <ErrorBox title="Login failed" description={error} />;
+  }
+
   return (
     <div className="app">
       <div className="auth-card">
@@ -37,9 +54,10 @@ function Login() {
         <p className="subtitle">Please login to your account</p>
 
         {location.state?.registered && (
-          <div className="lib-alert-success">Account created. You can log in now.</div>
+          <div className="lib-alert-success">
+            Account created. You can log in now.
+          </div>
         )}
-        {error && <div className="lib-alert-error">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -63,7 +81,12 @@ function Login() {
               required
             />
             <label className="show-password">
-              <input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} /> Show password
+              <input
+                type="checkbox"
+                checked={showPassword}
+                onChange={(e) => setShowPassword(e.target.checked)}
+              />{" "}
+              Show password
             </label>
           </div>
 

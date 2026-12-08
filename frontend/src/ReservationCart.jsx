@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LoadingBox, EmptyBox, ErrorBox } from "./components/UIStatus";
 
 const booksList = [
     { id: 1, title: "Clean Code", author: "Robert C. Martin", category: "Programming", available: true },
@@ -11,8 +12,11 @@ export default function ReservationCart() {
     const [cart, setCart] = useState([]);
     const [statusMessage, setStatusMessage] = useState("");
     const [submittedOrder, setSubmittedOrder] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
     const handleAddBook = (book) => {
+        setError("");
         setStatusMessage("");
         setSubmittedOrder(null);
 
@@ -31,31 +35,54 @@ export default function ReservationCart() {
     };
 
     const handleRemoveBook = (id) => {
+        setError("");
         setStatusMessage("");
         setSubmittedOrder(null);
         setCart((prev) => prev.filter((item) => item.id !== id));
     };
 
     const handleClearCart = () => {
+        setError("");
         setStatusMessage("");
         setSubmittedOrder(null);
         setCart([]);
     };
 
     const handleSubmitReservation = () => {
+        setError("");
         if (cart.length === 0) {
             setStatusMessage("Add at least one book before submitting a reservation.");
             return;
         }
 
-        setSubmittedOrder({
-            requestId: `RES-${Date.now()}`,
-            books: cart,
-            totalBooks: cart.length,
-        });
-        setCart([]);
-        setStatusMessage("");
+        setLoading(true);
+        try {
+            setSubmittedOrder({
+                requestId: `RES-${Date.now()}`,
+                books: cart,
+                totalBooks: cart.length,
+            });
+            setCart([]);
+            setStatusMessage("");
+        } catch (err) {
+            setError(err?.message || "Failed to submit reservation request.");
+        } finally {
+            setLoading(false);
+        }
     };
+
+    if (loading) {
+        return (
+            <LoadingBox
+                title="Submitting reservation..."
+                description="Please wait while processing your reservation request."
+            />
+        );
+    }
+
+    if (error) {
+        return <ErrorBox title="Something went wrong" description={error} />;
+    }
 
     return (
         <div style={styles.page}>
@@ -86,47 +113,54 @@ export default function ReservationCart() {
 
                 <div style={styles.card}>
                     <h2 style={styles.sectionTitle}>Available Books</h2>
-                    <div style={styles.grid}>
-                        {booksList.map((book) => {
-                            const inCart = cart.some((item) => item.id === book.id);
-                            const disabled = !book.available || inCart;
+                    {booksList.length === 0 ? (
+                        <EmptyBox
+                            title="No books available"
+                            description="There are no books available at the moment."
+                        />
+                    ) : (
+                        <div style={styles.grid}>
+                            {booksList.map((book) => {
+                                const inCart = cart.some((item) => item.id === book.id);
+                                const disabled = !book.available || inCart;
 
-                            return (
-                                <div key={book.id} style={styles.bookItem}>
-                                    <div>
-                                        <div style={styles.bookTitle}>{book.title}</div>
-                                        <div style={styles.bookAuthor}>{book.author}</div>
-                                        <div style={styles.bookCategory}>{book.category}</div>
+                                return (
+                                    <div key={book.id} style={styles.bookItem}>
+                                        <div>
+                                            <div style={styles.bookTitle}>{book.title}</div>
+                                            <div style={styles.bookAuthor}>{book.author}</div>
+                                            <div style={styles.bookCategory}>{book.category}</div>
+                                        </div>
+
+                                        <div style={styles.bookFooter}>
+                                            <span
+                                                style={{
+                                                    fontSize: "12px",
+                                                    fontWeight: 600,
+                                                    color: book.available ? "#16a34a" : "#dc2626",
+                                                }}
+                                            >
+                                                {book.available ? "Available" : "Unavailable"}
+                                            </span>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => handleAddBook(book)}
+                                                disabled={disabled}
+                                                style={{
+                                                    ...styles.smallButton,
+                                                    backgroundColor: disabled ? "#a5b4fc" : "#6c63ff",
+                                                    cursor: disabled ? "not-allowed" : "pointer",
+                                                }}
+                                            >
+                                                {inCart ? "In Cart" : "Add"}
+                                            </button>
+                                        </div>
                                     </div>
-
-                                    <div style={styles.bookFooter}>
-                    <span
-                        style={{
-                            fontSize: "12px",
-                            fontWeight: 600,
-                            color: book.available ? "#16a34a" : "#dc2626",
-                        }}
-                    >
-                      {book.available ? "Available" : "Unavailable"}
-                    </span>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => handleAddBook(book)}
-                                            disabled={disabled}
-                                            style={{
-                                                ...styles.smallButton,
-                                                backgroundColor: disabled ? "#a5b4fc" : "#6c63ff",
-                                                cursor: disabled ? "not-allowed" : "pointer",
-                                            }}
-                                        >
-                                            {inCart ? "In Cart" : "Add"}
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
 
                 <div style={styles.card}>
@@ -140,7 +174,10 @@ export default function ReservationCart() {
                     </div>
 
                     {cart.length === 0 ? (
-                        <p style={styles.emptyText}>No books added to your cart yet.</p>
+                        <EmptyBox
+                            title="Your cart is empty"
+                            description="No books added to your cart yet."
+                        />
                     ) : (
                         <>
                             <div style={styles.cartList}>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { LoadingBox, EmptyBox, ErrorBox } from './components/UIStatus';
 
 const defaultBook = {
     id: 1,
@@ -18,15 +19,48 @@ const defaultBook = {
 
 export default function BookDetails({ book = defaultBook, onBack, onAddToCart }) {
     const [added, setAdded] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
 
     const handleAdd = () => {
-        setAdded(true);
-        if (onAddToCart) {
-            onAddToCart(book);
+        setError('');
+        setLoading(true);
+        try {
+            setAdded(true);
+            if (onAddToCart) {
+                onAddToCart(book);
+            }
+            setTimeout(() => setAdded(false), 2000);
+        } catch (err) {
+            setError(err?.message || 'Failed to add book to cart.');
+        } finally {
+            setLoading(false);
         }
-        setTimeout(() => setAdded(false), 2000);
     };
 
+    if (loading) {
+        return (
+            <LoadingBox
+                title="Loading book details..."
+                description="Please wait while updating book information."
+            />
+        );
+    }
+
+    if (error) {
+        return <ErrorBox title="Something went wrong" description={error} />;
+    }
+
+    if (!book) {
+        return (
+            <EmptyBox
+                title="Book not found"
+                description="No details are available for this book."
+            />
+        );
+    }
+
+    const reviews = Array.isArray(book.reviews) ? book.reviews : [];
     const isAvailable = book.availableCopies > 0;
 
     return (
@@ -88,13 +122,16 @@ export default function BookDetails({ book = defaultBook, onBack, onAddToCart })
                 </div>
 
                 <div style={styles.reviewsCard}>
-                    <h2 style={styles.reviewsHeading}>Reviews ({book.reviews.length})</h2>
+                    <h2 style={styles.reviewsHeading}>Reviews ({reviews.length})</h2>
 
-                    {book.reviews.length === 0 ? (
-                        <p style={styles.emptyText}>No reviews yet for this book.</p>
+                    {reviews.length === 0 ? (
+                        <EmptyBox
+                            title="No reviews yet"
+                            description="No reviews yet for this book."
+                        />
                     ) : (
                         <div style={styles.reviewsList}>
-                            {book.reviews.map((rev) => (
+                            {reviews.map((rev) => (
                                 <div key={rev.id} style={styles.reviewItem}>
                                     <div style={styles.reviewTop}>
                                         <span style={styles.reviewerName}>{rev.user}</span>

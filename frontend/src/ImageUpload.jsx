@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { LoadingBox, EmptyBox, ErrorBox } from "./components/UIStatus";
 
 const INITIAL_BOOKS = [
     {
@@ -45,11 +46,11 @@ function formatFileSize(bytes) {
 }
 
 export default function ImageUpload({
-    book: singleBook = null,
-    books: initialBooksProp = INITIAL_BOOKS,
-    currentUser = { name: "Library Staff", role: "Librarian" },
-    onCoverSaved,
-}) {
+                                        book: singleBook = null,
+                                        books: initialBooksProp = INITIAL_BOOKS,
+                                        currentUser = { name: "Library Staff", role: "Librarian" },
+                                        onCoverSaved,
+                                    }) {
     const normalizedInitialBooks = useMemo(() => {
         if (singleBook) {
             return [
@@ -71,6 +72,8 @@ export default function ImageUpload({
     const [selectedFileMeta, setSelectedFileMeta] = useState(null);
     const [errorMessage, setErrorMessage] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
     const fileInputRef = useRef(null);
 
     useEffect(() => {
@@ -122,6 +125,7 @@ export default function ImageUpload({
             return;
         }
 
+        setLoading(true);
         const reader = new FileReader();
         reader.onload = () => {
             if (typeof reader.result === "string") {
@@ -131,16 +135,19 @@ export default function ImageUpload({
                     size: formatFileSize(file.size),
                 });
             }
+            setLoading(false);
         };
         reader.onerror = () => {
             resetPendingSelection();
             setErrorMessage("Could not read the selected image file.");
+            setLoading(false);
         };
         reader.readAsDataURL(file);
     };
 
     const handleSaveCover = (e) => {
         e.preventDefault();
+        setError("");
         setErrorMessage("");
         setSuccessMessage("");
 
@@ -154,24 +161,49 @@ export default function ImageUpload({
             return;
         }
 
-        setBooks((prev) =>
-            prev.map((b) =>
-                b.id === activeBook.id
-                    ? { ...b, cover: previewUrl, hasCustomCover: true }
-                    : b
-            )
-        );
+        setLoading(true);
+        try {
+            setBooks((prev) =>
+                prev.map((b) =>
+                    b.id === activeBook.id
+                        ? { ...b, cover: previewUrl, hasCustomCover: true }
+                        : b
+                )
+            );
 
-        if (onCoverSaved) {
-            onCoverSaved(activeBook.id, previewUrl, selectedFileMeta?.name || "");
+            if (onCoverSaved) {
+                onCoverSaved(activeBook.id, previewUrl, selectedFileMeta?.name || "");
+            }
+
+            setSuccessMessage(`Cover image saved for "${activeBook.title}".`);
+            resetPendingSelection();
+        } catch (err) {
+            setError(err?.message || "Failed to save cover image.");
+        } finally {
+            setLoading(false);
         }
-
-        setSuccessMessage(`Cover image saved for "${activeBook.title}".`);
-        resetPendingSelection();
     };
 
+    if (loading) {
+        return (
+            <LoadingBox
+                title="Processing cover image..."
+                description="Please wait while updating the book cover."
+            />
+        );
+    }
+
+    if (error) {
+        return <ErrorBox title="Something went wrong" description={error} />;
+    }
+
     if (!activeBook) {
-        return null;
+        return (
+            <EmptyBox
+                title="No books available"
+                description="No books found to upload or preview a cover image."
+            />
+        );
     }
 
     return (
@@ -318,58 +350,65 @@ export default function ImageUpload({
                         <span style={styles.galleryHint}>Books displayed with their saved covers</span>
                     </div>
 
-                    <div style={styles.booksGrid}>
-                        {books.map((bookItem) => (
-                            <div
-                                key={bookItem.id}
-                                style={{
-                                    ...styles.bookCard,
-                                    borderColor:
-                                        bookItem.id === activeBook.id ? "#5b5ce6" : "#e5e7eb",
-                                }}
-                            >
-                                <div style={styles.bookCoverWrapper}>
-                                    {bookItem.cover ? (
-                                        <img
-                                            src={bookItem.cover}
-                                            alt={`${bookItem.title} cover`}
-                                            style={styles.bookCoverImg}
-                                        />
-                                    ) : (
-                                        <div style={styles.bookCoverEmpty}>No Cover</div>
-                                    )}
-                                </div>
+                    {books.length === 0 ? (
+                        <EmptyBox
+                            title="No books in library"
+                            description="No books available to display."
+                        />
+                    ) : (
+                        <div style={styles.booksGrid}>
+                            {books.map((bookItem) => (
+                                <div
+                                    key={bookItem.id}
+                                    style={{
+                                        ...styles.bookCard,
+                                        borderColor:
+                                            bookItem.id === activeBook.id ? "#5b5ce6" : "#e5e7eb",
+                                    }}
+                                >
+                                    <div style={styles.bookCoverWrapper}>
+                                        {bookItem.cover ? (
+                                            <img
+                                                src={bookItem.cover}
+                                                alt={`${bookItem.title} cover`}
+                                                style={styles.bookCoverImg}
+                                            />
+                                        ) : (
+                                            <div style={styles.bookCoverEmpty}>No Cover</div>
+                                        )}
+                                    </div>
 
-                                <div style={styles.bookCardBody}>
-                                    <span
-                                        style={{
-                                            ...styles.coverBadge,
-                                            backgroundColor: bookItem.hasCustomCover
-                                                ? "#dcfce7"
+                                    <div style={styles.bookCardBody}>
+                                        <span
+                                            style={{
+                                                ...styles.coverBadge,
+                                                backgroundColor: bookItem.hasCustomCover
+                                                    ? "#dcfce7"
+                                                    : bookItem.cover
+                                                        ? "#eeeeff"
+                                                        : "#f3f4f6",
+                                                color: bookItem.hasCustomCover
+                                                    ? "#166534"
+                                                    : bookItem.cover
+                                                        ? "#5b5ce6"
+                                                        : "#6b7280",
+                                            }}
+                                        >
+                                            {bookItem.hasCustomCover
+                                                ? "Uploaded Cover"
                                                 : bookItem.cover
-                                                  ? "#eeeeff"
-                                                  : "#f3f4f6",
-                                            color: bookItem.hasCustomCover
-                                                ? "#166534"
-                                                : bookItem.cover
-                                                  ? "#5b5ce6"
-                                                  : "#6b7280",
-                                        }}
-                                    >
-                                        {bookItem.hasCustomCover
-                                            ? "Uploaded Cover"
-                                            : bookItem.cover
-                                              ? "Default Cover"
-                                              : "Missing Cover"}
-                                    </span>
+                                                    ? "Default Cover"
+                                                    : "Missing Cover"}
+                                        </span>
 
-                                    <div style={styles.bookTitle}>{bookItem.title}</div>
-                                    <div style={styles.bookAuthor}>{bookItem.author}</div>
-                                    <div style={styles.bookCategory}>{bookItem.category}</div>
+                                        <div style={styles.bookTitle}>{bookItem.title}</div>
+                                        <div style={styles.bookAuthor}>{bookItem.author}</div>
+                                        <div style={styles.bookCategory}>{bookItem.category}</div>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

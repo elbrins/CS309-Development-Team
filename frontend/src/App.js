@@ -21,7 +21,9 @@ import BookCatalog from "./BookCatalog";
 import SearchAndFilters from "./SearchAndFilters";
 import ReservationCart from "./ReservationCart";
 import BookDetails from "./BookDetails";
+import DigitalLibraryPage from "./pages/DigitalLibraryPage";
 import "./App.css";
+
 
 const student = (el) => <ProtectedRoute allowedRoles={["student"]}>{el}</ProtectedRoute>;
 const librarian = (el) => <ProtectedRoute allowedRoles={["librarian"]}>{el}</ProtectedRoute>;
@@ -62,6 +64,7 @@ function App() {
             <Route element={<Layout />}>
               <Route index element={<HomePage />} />
               <Route path="catalog" element={<CatalogPage />} />
+              <Route path="digital-library" element={<DigitalLibraryPage />} />
               <Route path="books/:id" element={<BookDetailsPage />} />
               <Route path="login" element={<Login />} />
               <Route path="register" element={<Register />} />

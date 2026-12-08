@@ -26,6 +26,7 @@ export default function BookDetailsPage() {
     setReviews(
       d.reviews.map((r) => ({
         id: r.id,
+        userId: r.user?.id || r.user?._id || "",
         user: r.user?.name || "Student",
         rating: r.rating,
         comment: r.comment,
@@ -46,6 +47,8 @@ export default function BookDetailsPage() {
           setBorrowStatus(
             mine.some((l) => l.returnedAt) ? "Returned" : mine.length ? "Borrowed" : "Not Borrowed"
           );
+        } else {
+          setBorrowStatus("Not Borrowed");
         }
       } catch (err) {
         setError(err.message);
@@ -59,17 +62,36 @@ export default function BookDetailsPage() {
       await api(`/books/${id}/reviews`, { method: "POST", body: { rating: review.rating, comment: review.comment } });
       const d = await api(`/books/${id}`);
       setBook(d.book);
+      setError("");
     } catch (err) {
       setError(err.message);
+      throw err;
+    } finally {
+      await loadReviews();
     }
-    await loadReviews();
+  };
+
+  const handleReviewDeleted = async (review) => {
+    try {
+      await api(`/reviews/${review.id}`, { method: "DELETE" });
+      const d = await api(`/books/${id}`);
+      setBook(d.book);
+      setError("");
+      await loadReviews();
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
   };
 
   const reviewBook = useMemo(
     () => (book ? { id: book.id, title: book.title, author: book.author, category: book.category, borrowStatus, reviews } : null),
     [book, borrowStatus, reviews]
   );
-  const currentUser = useMemo(() => ({ name: user?.name || "Guest", role: cap(role) }), [user, role]);
+  const currentUser = useMemo(
+    () => ({ id: user?.id || user?._id || "", name: user?.name || "Guest", role: cap(role) }),
+    [user, role]
+  );
 
   const confirmDelete = async (b) => {
     try {
@@ -139,7 +161,12 @@ export default function BookDetailsPage() {
         </div>
       </div>
 
-      <Reviews book={reviewBook} currentUser={currentUser} onReviewAdded={handleReviewAdded} />
+      <Reviews
+        book={reviewBook}
+        currentUser={currentUser}
+        onReviewAdded={handleReviewAdded}
+        onDeleteReview={user ? handleReviewDeleted : undefined}
+      />
 
       <DeleteBookModal book={toDelete} onCancel={() => setToDelete(null)} onConfirm={confirmDelete} />
     </>

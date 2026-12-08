@@ -258,33 +258,6 @@ body {
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
 }
 
-.demo-role-bar {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 13px;
-  color: #777;
-}
-
-.role-pill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid #6366f1;
-  background: #ffffff;
-  color: #6366f1;
-  font-size: 12px;
-  font-weight: bold;
-  cursor: pointer;
-  text-transform: capitalize;
-}
-
-.role-pill.active {
-  background: #6366f1;
-  color: #ffffff;
-}
-
 .section-header {
   display: flex;
   justify-content: space-between;

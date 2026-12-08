@@ -1,70 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-const INITIAL_BOOKS = [
-    {
-        id: 1,
-        title: "Clean Code",
-        author: "Robert C. Martin",
-        category: "Software Engineering",
-        borrowStatus: "Returned",
-        reviews: [
-            {
-                id: 101,
-                user: "Sara Ali",
-                rating: 5,
-                comment: "Must-read book for every developer. The naming and function chapters changed how I write code.",
-                date: "2026-11-18",
-            },
-            {
-                id: 102,
-                user: "Omar Hassan",
-                rating: 4,
-                comment: "Very practical examples and clear explanations, though some Java examples feel a bit dated.",
-                date: "2026-11-21",
-            },
-        ],
-    },
-    {
-        id: 2,
-        title: "Design Patterns",
-        author: "Erich Gamma",
-        category: "Software Engineering",
-        borrowStatus: "Borrowed",
-        reviews: [
-            {
-                id: 201,
-                user: "Mona Khaled",
-                rating: 5,
-                comment: "Classic reference for reusable object-oriented design solutions.",
-                date: "2026-11-12",
-            },
-        ],
-    },
-    {
-        id: 3,
-        title: "Database System Concepts",
-        author: "Abraham Silberschatz",
-        category: "Databases",
-        borrowStatus: "Not Borrowed",
-        reviews: [],
-    },
-    {
-        id: 4,
-        title: "The Pragmatic Programmer",
-        author: "Andrew Hunt",
-        category: "Programming",
-        borrowStatus: "Returned",
-        reviews: [
-            {
-                id: 401,
-                user: "Youssef Tarek",
-                rating: 5,
-                comment: "Short, actionable tips that stay relevant across any programming language.",
-                date: "2026-11-15",
-            },
-        ],
-    },
-];
+const EMPTY_BOOKS = [];
 
 const STATUS_BADGE_STYLES = {
     Returned: { backgroundColor: "#dcfce7", color: "#166534" },
@@ -137,10 +73,11 @@ function StarRatingInput({ value, onChange }) {
 
 export default function Reviews({
     book: singleBook = null,
-    books: initialBooksProp = INITIAL_BOOKS,
-    currentUser = { name: "Ahmed Mohamed", role: "Student" },
+    books: initialBooksProp = EMPTY_BOOKS,
+    currentUser = { name: "Guest", role: "Guest" },
     hasReturned,
     onReviewAdded,
+    onDeleteReview,
 }) {
     const normalizedInitialBooks = useMemo(() => {
         if (singleBook) {
@@ -173,6 +110,8 @@ export default function Reviews({
     const [comment, setComment] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [deletingId, setDeletingId] = useState(null);
 
     const activeBook = useMemo(
         () => books.find((b) => b.id === selectedBookId) || books[0],
@@ -186,12 +125,43 @@ export default function Reviews({
             : activeBook?.borrowStatus === "Returned";
 
     const hasAlreadyReviewed = Boolean(
-        activeBook?.reviews?.some(
-            (rev) => rev.user.toLowerCase() === currentUser.name.toLowerCase()
+        activeBook?.reviews?.some((rev) =>
+            rev.userId && currentUser?.id
+                ? String(rev.userId) === String(currentUser.id)
+                : rev.user.toLowerCase() === currentUser.name.toLowerCase()
         )
     );
 
     const canSubmitReview = isStudent && isBookReturned && !hasAlreadyReviewed;
+
+    const ownsReview = (rev) =>
+        typeof onDeleteReview === "function" &&
+        currentUser?.id &&
+        rev.userId &&
+        String(rev.userId) === String(currentUser.id);
+
+    const handleDeleteReview = async (rev) => {
+        if (!ownsReview(rev) || deletingId) return;
+        if (!window.confirm("Delete this review? This cannot be undone.")) return;
+        setDeletingId(rev.id);
+        setErrorMessage("");
+        setSuccessMessage("");
+        try {
+            await onDeleteReview(rev);
+            setBooks((prev) =>
+                prev.map((b) =>
+                    b.id === activeBook.id
+                        ? { ...b, reviews: b.reviews.filter((r) => r.id !== rev.id) }
+                        : b
+                )
+            );
+            setSuccessMessage("Your review has been deleted.");
+        } catch (err) {
+            setErrorMessage(err.message || "Could not delete the review.");
+        } finally {
+            setDeletingId(null);
+        }
+    };
 
     const averageRating = useMemo(
         () => calculateAverageRating(activeBook?.reviews || []),
@@ -216,8 +186,9 @@ export default function Reviews({
         setSuccessMessage("Book marked as returned. You can now add your review.");
     };
 
-    const handleSubmitReview = (e) => {
+    const handleSubmitReview = async (e) => {
         e.preventDefault();
+        if (submitting) return;
         setErrorMessage("");
         setSuccessMessage("");
 
@@ -239,11 +210,27 @@ export default function Reviews({
 
         const newReview = {
             id: Date.now(),
+            userId: currentUser.id,
             user: currentUser.name,
             rating,
             comment: trimmedComment,
             date: new Date().toISOString().split("T")[0],
         };
+
+        if (onReviewAdded) {
+            setSubmitting(true);
+            try {
+                await onReviewAdded(activeBook.id, newReview);
+                setRating(0);
+                setComment("");
+                setSuccessMessage("Your review has been published.");
+            } catch (err) {
+                setErrorMessage(err.message || "Could not publish your review.");
+            } finally {
+                setSubmitting(false);
+            }
+            return;
+        }
 
         setBooks((prev) =>
             prev.map((b) =>
@@ -252,11 +239,6 @@ export default function Reviews({
                     : b
             )
         );
-
-        if (onReviewAdded) {
-            onReviewAdded(activeBook.id, newReview);
-        }
-
         setRating(0);
         setComment("");
         setSuccessMessage("Your review has been published.");
@@ -412,8 +394,8 @@ export default function Reviews({
                                 />
                             </div>
 
-                            <button type="submit" style={styles.submitBtn}>
-                                Submit Review
+                            <button type="submit" style={styles.submitBtn} disabled={submitting}>
+                                {submitting ? "Submitting..." : "Submit Review"}
                             </button>
                         </form>
                     )}
@@ -442,11 +424,24 @@ export default function Reviews({
                                                 <span style={styles.reviewDate}> • {rev.date}</span>
                                             )}
                                         </div>
-                                        <div style={styles.reviewRatingGroup}>
-                                            <StarRatingDisplay rating={rev.rating} />
-                                            <span style={styles.ratingBadge}>
-                                                {rev.rating}/5
-                                            </span>
+                                        <div style={styles.reviewActions}>
+                                            <div style={styles.reviewRatingGroup}>
+                                                <StarRatingDisplay rating={rev.rating} />
+                                                <span style={styles.ratingBadge}>
+                                                    {rev.rating}/5
+                                                </span>
+                                            </div>
+                                            {ownsReview(rev) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteReview(rev)}
+                                                    disabled={deletingId === rev.id}
+                                                    style={styles.deleteBtn}
+                                                    aria-label={`Delete review by ${rev.user}`}
+                                                >
+                                                    {deletingId === rev.id ? "Deleting..." : "Delete"}
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                     <p style={styles.reviewComment}>{rev.comment}</p>
@@ -771,10 +766,25 @@ const styles = {
         fontSize: "12px",
         color: "#6b7280",
     },
+    reviewActions: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+    },
     reviewRatingGroup: {
         display: "flex",
         alignItems: "center",
         gap: "8px",
+    },
+    deleteBtn: {
+        padding: "4px 10px",
+        borderRadius: "7px",
+        border: "1px solid #fecaca",
+        backgroundColor: "#fef2f2",
+        color: "#b91c1c",
+        fontSize: "12px",
+        fontWeight: 600,
+        cursor: "pointer",
     },
     starsRow: {
         display: "inline-flex",

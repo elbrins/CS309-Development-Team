@@ -1,24 +1,101 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { api } from './api';
+import { useAuth } from './context/AuthContext';
+import { LoadingBox, EmptyBox, ErrorBox } from './components/UIStatus';
 
 export default function Profile() {
+    const { saveUser } = useAuth();
+    const [profile, setProfile] = useState(null);
+    const [name, setName] = useState('');
     const [isEditing, setIsEditing] = useState(false);
+    const [message, setMessage] = useState('');
+    const [error, setError] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [loading, setLoading] = useState(false);
 
-    const [user, setUser] = useState({
-        fullName: 'NAME',
-        email: 'EmailName@example.com',
-        password: '********',
-        role: 'Student',
-    });
+    useEffect(() => {
+        api('/profile')
+            .then(({ user }) => {
+                setProfile(user);
+                setName(user.name);
+            })
+            .catch((err) => setError(err.message));
+    }, []);
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setUser((prev) => ({ ...prev, [name]: value }));
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!isEditing) {
+            setMessage('');
+            setIsEditing(true);
+            return;
+        }
+        if (!name.trim()) {
+            setError('Name cannot be empty.');
+            return;
+        }
+        setSaving(true);
+        setError('');
+        try {
+            const { user } = await api('/profile', { method: 'PUT', body: { name: name.trim() } });
+            setProfile(user);
+            saveUser(user);
+            setIsEditing(false);
+            setMessage('Profile updated.');
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setSaving(false);
+        }
     };
 
     const handleToggleEdit = (e) => {
         e.preventDefault();
-        setIsEditing((prev) => !prev);
+        setError('');
+        if (isEditing) {
+            setLoading(true);
+            try {
+                setIsEditing(false);
+            } catch (err) {
+                setError(err?.message || 'Failed to save profile changes.');
+            } finally {
+                setLoading(false);
+            }
+        } else {
+            setIsEditing(true);
+        }
     };
+
+    if (loading) {
+        return (
+            <LoadingBox
+                title="Saving profile..."
+                description="Please wait while updating your profile details."
+            />
+        );
+    }
+
+    if (error) {
+        return <ErrorBox title="Something went wrong" description={error} />;
+    }
+
+    if (!user) {
+        return (
+            <EmptyBox
+                title="No profile found"
+                description="Profile information is unavailable."
+            />
+        );
+    }
+
+    const handleCancel = () => {
+        setName(profile.name);
+        setError('');
+        setIsEditing(false);
+    };
+
+    if (!profile) {
+        return <div style={styles.page}><div style={styles.card}>{error || 'Loading...'}</div></div>;
+    }
 
     return (
         <div style={styles.page}>
@@ -28,83 +105,43 @@ export default function Profile() {
                     {isEditing ? 'Update your account details' : 'View and manage your profile'}
                 </p>
 
-                <form onSubmit={handleToggleEdit} style={styles.form}>
-                    {/* Full Name */}
+                {message && <div className="lib-alert-success">{message}</div>}
+                {error && <div className="lib-alert-error">{error}</div>}
+
+                <form onSubmit={handleSubmit} style={styles.form}>
                     <div style={styles.fieldGroup}>
                         <label style={styles.label}>Full Name</label>
                         {isEditing ? (
                             <input
                                 type="text"
-                                name="fullName"
-                                value={user.fullName}
-                                onChange={handleChange}
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
                                 placeholder="Enter your full name"
                                 style={styles.input}
-                                required
                             />
                         ) : (
-                            <div style={styles.plainText}>{user.fullName}</div>
+                            <div style={styles.plainText}>{profile.name}</div>
                         )}
                     </div>
 
-                    {/* Email Address */}
                     <div style={styles.fieldGroup}>
                         <label style={styles.label}>Email Address</label>
-                        {isEditing ? (
-                            <input
-                                type="email"
-                                name="email"
-                                value={user.email}
-                                onChange={handleChange}
-                                placeholder="Enter your email"
-                                style={styles.input}
-                                required
-                            />
-                        ) : (
-                            <div style={styles.plainText}>{user.email}</div>
-                        )}
+                        <div style={styles.plainText}>{profile.email}</div>
                     </div>
 
-                    {/* Password */}
-                    <div style={styles.fieldGroup}>
-                        <label style={styles.label}>Password</label>
-                        {isEditing ? (
-                            <input
-                                type="password"
-                                name="password"
-                                value={user.password}
-                                onChange={handleChange}
-                                placeholder="Enter your password"
-                                style={styles.input}
-                                required
-                            />
-                        ) : (
-                            <div style={styles.plainText}>••••••••</div>
-                        )}
-                    </div>
-
-                    {/* Role */}
                     <div style={styles.fieldGroup}>
                         <label style={styles.label}>Role</label>
-                        {isEditing ? (
-                            <select
-                                name="role"
-                                value={user.role}
-                                onChange={handleChange}
-                                style={styles.input}
-                            >
-                                <option value="Student">Student</option>
-                                <option value="Admin">Admin</option>
-                                <option value="Librarian">Librarian</option>
-                            </select>
-                        ) : (
-                            <div style={styles.roleBadge}>{user.role}</div>
-                        )}
+                        <div style={styles.roleBadge}>{profile.role}</div>
                     </div>
 
-                    <button type="submit" style={styles.button}>
-                        {isEditing ? 'Save Changes' : 'Edit'}
+                    <button type="submit" style={styles.button} disabled={saving}>
+                        {isEditing ? (saving ? 'Saving...' : 'Save Changes') : 'Edit'}
                     </button>
+                    {isEditing && (
+                        <button type="button" onClick={handleCancel} style={{ ...styles.button, marginTop: 10, background: '#e5e7eb', color: '#374151' }}>
+                            Cancel
+                        </button>
+                    )}
                 </form>
             </div>
         </div>

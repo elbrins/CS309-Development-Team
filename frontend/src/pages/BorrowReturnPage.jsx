@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { LoadingBox, EmptyBox, ErrorBox } from "../components/UIStatus";
+import { useCallback } from "react";
+import { api } from "../api";
 
-const BOOKS_STORAGE_KEY = "library_books";
-const BORROWED_STORAGE_KEY = "library_borrowed_books";
+const fmt = (d) => (d ? new Date(d).toLocaleDateString() : "-");
 
+// Librarian screen: check out pending reservations, record returns.
 export default function BorrowReturnPage() {
   const [books, setBooks] = useState(() => {
     const saved = localStorage.getItem(BOOKS_STORAGE_KEY);
@@ -17,6 +20,8 @@ export default function BorrowReturnPage() {
   const [selectedBookId, setSelectedBookId] = useState("");
   const [borrowerName, setBorrowerName] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(books));
@@ -45,27 +50,61 @@ export default function BorrowReturnPage() {
 
   function handleBorrow(e) {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
     if (!selectedBookId) {
+      setLoading(false);
       setMessage("Please select a book to borrow.");
       return;
     }
 
     if (!borrowerName.trim()) {
+      setLoading(false);
       setMessage("Please enter borrower name.");
       return;
     }
+
+    const [pending, setPending] = useState([]);
+    const [active, setActive] = useState([]);
+    const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
+
+    const load = useCallback(async () => {
+      try {
+        const [r, l] = await Promise.all([api("/reservations?status=pending"), api("/loans?status=active")]);
+        setPending(r.reservations);
+        setActive(l.loans);
+      } catch (err) {
+        setError(err.message);
+      }
+    }, []);
+    useEffect(() => { load(); }, [load]);
+
+    const act = async (path, okMessage) => {
+      setError("");
+      setNotice("");
+      try {
+        await api(path, { method: "POST" });
+        setNotice(okMessage);
+        await load();
+      } catch (err) {
+        setError(err.message);
+      }
+    };
 
     const targetBook = books.find(
       (b) => String(b.id) === String(selectedBookId)
     );
     if (!targetBook) {
+      setLoading(false);
       setMessage("Selected book not found.");
       return;
     }
 
     const available = getAvailableCopies(targetBook);
     if (available <= 0) {
+      setLoading(false);
       setMessage("No copies available for borrowing right now.");
       return;
     }
@@ -93,17 +132,22 @@ export default function BorrowReturnPage() {
     setBorrowedRecords((prev) => [newRecord, ...prev]);
     setBorrowerName("");
     setMessage(`Borrowed "${targetBook.title}" successfully.`);
+    setLoading(false);
   }
 
   function handleReturn(recordId) {
+    setError("");
+    setLoading(true);
+
     const targetRecord = borrowedRecords.find((r) => r.id === recordId);
-    if (!targetRecord || targetRecord.returnedAt) return;
+    if (!targetRecord || targetRecord.returnedAt) {
+      setLoading(false);
+      return;
+    }
 
     setBorrowedRecords((prev) =>
       prev.map((r) =>
-        r.id === recordId
-          ? { ...r, returnedAt: new Date().toLocaleDateString() }
-          : r
+        r.id === recordId ? { ...r, returnedAt: new Date().toLocaleDateString() } : r
       )
     );
 
@@ -117,14 +161,30 @@ export default function BorrowReturnPage() {
     );
 
     setMessage(`Returned "${targetRecord.bookTitle}" successfully.`);
+    setLoading(false);
+  }
+
+  if (loading) {
+    return (
+      <LoadingBox
+        title="Processing request..."
+        description="Please wait while updating borrowing records."
+      />
+    );
+  }
+
+  if (error) {
+    return <ErrorBox title="Something went wrong" description={error} />;
   }
 
   return (
     <div>
       <h2>Borrow / Return Books</h2>
-
       {books.length === 0 ? (
-        <p>No books available in catalog. Add books first on the Add Book page.</p>
+        <EmptyBox
+          title="No books available in catalog"
+          description="Add books first on the Add Book page."
+        />
       ) : (
         <form onSubmit={handleBorrow}>
           <div>
@@ -138,7 +198,7 @@ export default function BorrowReturnPage() {
             >
               {books.map((book) => (
                 <option key={book.id} value={String(book.id)}>
-                  {book.title} — Available: {getAvailableCopies(book)} /{" "}
+                  {book.title} - Available: {getAvailableCopies(book)} /{" "}
                   {book.copies || 1}
                 </option>
               ))}
@@ -163,12 +223,15 @@ export default function BorrowReturnPage() {
 
       <h3>Borrowed Books</h3>
       {borrowedRecords.length === 0 ? (
-        <p>No borrowing records yet.</p>
+        <EmptyBox
+          title="No borrowing records yet"
+          description="Borrowing history will appear here once a book is borrowed."
+        />
       ) : (
         <ul>
           {borrowedRecords.map((record) => (
             <li key={record.id}>
-              <strong>{record.bookTitle}</strong> — Borrower:{" "}
+              <strong>{record.bookTitle}</strong> - Borrower:{" "}
               {record.borrowerName} | Borrowed: {record.borrowedAt} |{" "}
               {record.returnedAt ? (
                 <span>Returned on {record.returnedAt}</span>
@@ -186,4 +249,45 @@ export default function BorrowReturnPage() {
       )}
     </div>
   );
-}
+
+  const overdue = (d) => new Date(d) < new Date();
+
+  return (
+    <>
+      <h1 className="page-title">Loans & Returns</h1>
+      {error && <div className="lib-alert-error">{error}</div>}
+      {notice && <div className="lib-alert-success">{notice}</div>}
+
+      <div className="lib-card" style={{ marginBottom: 24 }}>
+        <h2>Pending reservations</h2>
+        {pending.length === 0 ? <p className="subtitle">No pending reservations.</p> : (
+          <table className="lib-table">
+            <thead><tr><th>Student</th><th>Books</th><th>Requested</th><th></th></tr></thead>
+            <tbody>
+              {pending.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.user?.name}</td>
+                  <td>{r.books.map((b) => b.title).join(", ")}</td>
+                  <td>{fmt(r.createdAt)}</td>
+                  <td>
+                    <button className="lib-btn-primary" onClick={() => act(`/reservations/${r.id}/checkout`, "Books checked out. Due in 14 days.")}>
+                      Check out
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="lib-card">
+        <h2>Active loans</h2>
+        {active.length === 0 ? <p className="subtitle">No books are currently on loan.</p> : (
+          <table className="lib-table">
+            <thead><tr><th>Student</th><th>Book</th><th>Borrowed</th><th>Due</th><th></th></tr></thead>
+            <tbody>
+              {active.map((l) => (
+                <tr key={l.id}>
+                  <td>{l.user?.name}</td>
+                  <td>{l.book?.title}</td>

@@ -1,114 +1,95 @@
-const STORAGE_KEY = "library_user_profile";
+import { useEffect, useState } from "react";
+import { LoadingBox, EmptyBox, ErrorBox } from "../components/UIStatus";
 
-const DEFAULT_PROFILE = {
+const DEFAULT_USER = {
   name: "Student User",
   email: "student@library.edu",
   role: "Student",
-  bio: "",
 };
 
-function loadProfile() {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PROFILE };
-    const parsed = JSON.parse(raw);
-    return {
-      name: typeof parsed.name === "string" ? parsed.name : DEFAULT_PROFILE.name,
-      email: typeof parsed.email === "string" ? parsed.email : DEFAULT_PROFILE.email,
-      role: typeof parsed.role === "string" ? parsed.role : DEFAULT_PROFILE.role,
-      bio: typeof parsed.bio === "string" ? parsed.bio : DEFAULT_PROFILE.bio,
-    };
-  } catch {
-    return { ...DEFAULT_PROFILE };
-  }
-}
-
-function saveProfile(profile) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export default function ProfilePage() {
-  let currentProfile = loadProfile();
-  let statusMessage = "";
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem("library_user");
+    return saved ? JSON.parse(saved) : DEFAULT_USER;
+  });
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const nameInput = form.elements.namedItem("profileName");
-    const emailInput = form.elements.namedItem("profileEmail");
-    const bioInput = form.elements.namedItem("profileBio");
-    const statusEl = form.querySelector("[data-profile-status]");
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-    const nextName = nameInput ? String(nameInput.value).trim() : "";
-    const nextEmail = emailInput ? String(emailInput.value).trim() : "";
-    const nextBio = bioInput ? String(bioInput.value).trim() : "";
+  useEffect(() => {
+    localStorage.setItem("library_user", JSON.stringify(user));
+  }, [user]);
 
-    if (!nextName || !nextEmail) {
-      statusMessage = "Please enter both name and email.";
-      if (statusEl) statusEl.textContent = statusMessage;
+  function handleSave(e) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    if (!name.trim() || !email.trim()) {
+      setLoading(false);
+      setMessage("Please enter both name and email.");
       return;
     }
 
-    currentProfile = {
-      ...currentProfile,
-      name: nextName,
-      email: nextEmail,
-      bio: nextBio,
-    };
+    const updated = { ...user, name: name.trim(), email: email.trim() };
+    setUser(updated);
+    setMessage("Profile updated successfully.");
+    setLoading(false);
+  }
 
-    const saved = saveProfile(currentProfile);
-    statusMessage = saved
-      ? "Profile saved successfully."
-      : "Could not save profile to browser storage.";
+  if (loading) {
+    return (
+        <LoadingBox
+            title="Saving profile..."
+            description="Please wait while updating your profile."
+        />
+    );
+  }
 
-    if (statusEl) statusEl.textContent = statusMessage;
+  if (error) {
+    return <ErrorBox title="Something went wrong" description={error} />;
+  }
+
+  if (!user) {
+    return (
+        <EmptyBox
+            title="No profile found"
+            description="User profile data is unavailable."
+        />
+    );
   }
 
   return (
-    <section aria-label="User Profile">
-      <h2>My Profile</h2>
-      <p>Role: {currentProfile.role}</p>
+      <div>
+        <h2>My Profile</h2>
+        <p>Role: {user.role}</p>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="profile-name">Full Name</label>
-          <input
-            id="profile-name"
-            name="profileName"
-            type="text"
-            defaultValue={currentProfile.name}
-          />
-        </div>
+        <form onSubmit={handleSave}>
+          <div>
+            <label>Name: </label>
+            <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+            />
+          </div>
 
-        <div>
-          <label htmlFor="profile-email">Email Address</label>
-          <input
-            id="profile-email"
-            name="profileEmail"
-            type="email"
-            defaultValue={currentProfile.email}
-          />
-        </div>
+          <div>
+            <label>Email: </label>
+            <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
 
-        <div>
-          <label htmlFor="profile-bio">Bio</label>
-          <textarea
-            id="profile-bio"
-            name="profileBio"
-            rows="3"
-            defaultValue={currentProfile.bio}
-          />
-        </div>
+          <button type="submit">Save</button>
+        </form>
 
-        <button type="submit">Save Profile</button>
-      </form>
-
-      <p data-profile-status>{statusMessage}</p>
-    </section>
+        {message && <p>{message}</p>}
+      </div>
   );
 }

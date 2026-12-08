@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LoadingBox, EmptyBox, ErrorBox } from "../components/UIStatus";
 
 const BOOKS_STORAGE_KEY = "library_books";
 
@@ -20,6 +21,8 @@ export default function EditBookPage() {
   const [copies, setCopies] = useState(1);
   const [cover, setCover] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(books));
@@ -44,133 +47,17 @@ export default function EditBookPage() {
 
   function handleUpdateBook(e) {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
     if (!selectedId) {
+      setLoading(false);
       setMessage("Please select a book to edit.");
       return;
     }
 
     if (!title.trim() || !author.trim() || !category.trim()) {
+      setLoading(false);
       setMessage("Please fill in title, author, and category.");
       return;
     }
-
-    const parsedCopies = Number(copies);
-    if (Number.isNaN(parsedCopies) || parsedCopies < 1) {
-      setMessage("Number of copies must be at least 1.");
-      return;
-    }
-
-    setBooks((prevBooks) =>
-      prevBooks.map((book) =>
-        String(book.id) === String(selectedId)
-          ? {
-              ...book,
-              title: title.trim(),
-              author: author.trim(),
-              category: category.trim(),
-              copies: parsedCopies,
-              cover: cover.trim(),
-            }
-          : book
-      )
-    );
-
-    setMessage("Book updated successfully.");
-  }
-
-  function handleDeleteBook() {
-    if (!selectedId) return;
-
-    const remaining = books.filter(
-      (book) => String(book.id) !== String(selectedId)
-    );
-    setBooks(remaining);
-    setSelectedId(remaining.length > 0 ? String(remaining[0].id) : "");
-    setMessage("Book removed from catalog.");
-  }
-
-  return (
-    <div>
-      <h2>Edit Book</h2>
-
-      {books.length === 0 ? (
-        <p>No books found in catalog. Add a book first on the Add Book page.</p>
-      ) : (
-        <>
-          <div>
-            <label>Select Book: </label>
-            <select
-              value={selectedId}
-              onChange={(e) => {
-                setSelectedId(e.target.value);
-                setMessage("");
-              }}
-            >
-              {books.map((book) => (
-                <option key={book.id} value={String(book.id)}>
-                  {book.title} — {book.author}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <form onSubmit={handleUpdateBook}>
-            <div>
-              <label>Title: </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label>Author: </label>
-              <input
-                type="text"
-                value={author}
-                onChange={(e) => setAuthor(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label>Category: </label>
-              <input
-                type="text"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label>Copies: </label>
-              <input
-                type="number"
-                min="1"
-                value={copies}
-                onChange={(e) => setCopies(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label>Cover URL: </label>
-              <input
-                type="text"
-                value={cover}
-                onChange={(e) => setCover(e.target.value)}
-              />
-            </div>
-
-            <button type="submit">Save Changes</button>
-            <button type="button" onClick={handleDeleteBook}>
-              Delete Book
-            </button>
-          </form>
-        </>
-      )}
-
-      {message && <p>{message}</p>}
-    </div>
-  );
-}

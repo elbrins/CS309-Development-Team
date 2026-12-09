@@ -51,11 +51,11 @@ const retryBtnStyle = {
     cursor: "pointer",
 };
 
-export function LoadingBox({ text = "Loading..." }) {
+export function LoadingBox({ text = "Loading...", description }) {
     return (
         <div style={cardStyle}>
             <span style={spinnerStyle} />
-            <p style={descStyle}>{text}</p>
+            <p style={descStyle}>{description || text}</p>
         </div>
     );
 }
@@ -73,13 +73,15 @@ export function EmptyBox({
 }
 
 export function ErrorBox({
+                             title = "Unable to load data",
+                             description,
                              message = "Something went wrong while loading data.",
                              onRetry,
                          }) {
     return (
         <div style={{ ...cardStyle, ...errorCardStyle }}>
-            <h3 style={titleStyle}>Unable to load data</h3>
-            <p style={descStyle}>{message}</p>
+            <h3 style={titleStyle}>{title}</h3>
+            <p style={descStyle}>{description || message}</p>
             {onRetry && (
                 <button type="button" style={retryBtnStyle} onClick={onRetry}>
                     Retry

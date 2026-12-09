@@ -56,7 +56,7 @@ function Register() {
   }
 
   if (error) {
-    return <ErrorBox title="Registration failed" description={error} />;
+    return <ErrorBox title="Registration failed" description={error} onRetry={() => setError("")} />;
   }
 
   return (

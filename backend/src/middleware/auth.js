@@ -25,6 +25,13 @@ exports.protect = async (req, res, next) => {
   }
 };
 
+exports.optionalProtect = (req, res, next) => {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return next();
+  return exports.protect(req, res, next);
+};
+
 exports.restrictTo = (...roles) => (req, res, next) => {
   if (!roles.includes(req.user.role)) {
     return res.status(403).json({ message: "You are not allowed to do this" });

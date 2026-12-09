@@ -14,7 +14,10 @@ function Register() {
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const set = (field) => (e) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+    setServerError("");
+  };
 
   const validate = () => {
     const e = {};
@@ -81,7 +84,7 @@ function Register() {
         <h1>Create Account</h1>
         <p className="subtitle">Create your account to get started</p>
 
-        {serverError && <div className="lib-alert-error">{serverError}</div>}
+        {serverError && <div className="lib-alert-error" role="alert">{serverError}</div>}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">

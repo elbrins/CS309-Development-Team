@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { useAuth } from './context/AuthContext';
-import { LoadingBox } from './components/UIStatus';
+import { LoadingBox, ErrorBox } from './components/UIStatus';
 
 export default function Profile() {
     const { saveUser } = useAuth();
@@ -11,16 +11,25 @@ export default function Profile() {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
-    const [loading] = useState(false);
+    const [loading, setLoading] = useState(true);
+
+    const loadProfile = useCallback(async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const { user } = await api('/profile');
+            setProfile(user);
+            setName(user.name);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
-        api('/profile')
-            .then(({ user }) => {
-                setProfile(user);
-                setName(user.name);
-            })
-            .catch((err) => setError(err?.message || 'Failed to load profile.'));
-    }, []);
+        loadProfile();
+    }, [loadProfile]);
 
     const validateName = (value) => {
         const trimmed = value.trim();
@@ -60,8 +69,8 @@ export default function Profile() {
     if (loading) {
         return (
             <LoadingBox
-                title="Saving profile..."
-                description="Please wait while updating your profile details."
+                title="Loading profile..."
+                description="Please wait while your profile details load."
             />
         );
     }
@@ -73,7 +82,13 @@ export default function Profile() {
     };
 
     if (!profile) {
-        return <div style={styles.page}><div style={styles.card}>{error || 'Loading...'}</div></div>;
+        return (
+            <ErrorBox
+                title="Unable to load profile"
+                description={error || 'Your profile could not be loaded.'}
+                onRetry={loadProfile}
+            />
+        );
     }
 
     return (
@@ -96,7 +111,7 @@ export default function Profile() {
                                 value={name}
                                 onChange={(e) => {
                                     setName(e.target.value);
-                                    if (error) setError('');
+                                    setError('');
                                 }}
                                 placeholder="Enter your full name"
                                 style={styles.input}

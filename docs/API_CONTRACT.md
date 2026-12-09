@@ -95,7 +95,7 @@ Written by Kamal. Frontend builds against these shapes with mock data. If someth
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | POST | `/digital` | librarian | `multipart/form-data`: `bookId` and file field `pdf` (cover page only) |
-| GET | `/digital` | student sees approved only, librarian sees all | `{ resources: [resource] }` |
+| GET | `/digital` | public and students see approved only; librarian sees all | `{ resources: [resource] }` |
 | PATCH | `/digital/:id/approval` | librarian | `{ approved: true \| false }` |
 
 **Resource shape:** `{ id, bookId, bookTitle, pdfUrl, status }` where status is `pending` or `approved`.
@@ -119,5 +119,5 @@ The code differs from the sections above in these places. The code is the source
 - Cover upload: `POST /api/uploads/cover`, multipart with `cover` and `bookId` (not `/books/:id/cover`).
 - Reviews: a second review by the same student updates the first (response 201), not 409. Review shape: `{ id, user: { name, role }, rating, comment, createdAt }`.
 - Reservations: if a student already holds a book (pending reservation or unreturned loan), the response is 409 with `alreadyHeldBookIds`.
-- Digital resources: `GET /api/digital`, `POST /api/digital` (multipart `bookId` and `pdf`, librarian only), `PATCH /api/digital/:id/approval` with `{ "approved": true | false }`. Students see approved items only.
+- Digital resources: `GET /api/digital` is public and returns approved items to guests and students; librarians see all items. `POST /api/digital` (multipart `bookId` and `pdf`) and `PATCH /api/digital/:id/approval` with `{ "approved": true | false }` are librarian-only.
 - There is no admin role and no `/users` admin endpoints.

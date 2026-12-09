@@ -4,6 +4,7 @@ const cors = require("cors");
 const routes = require("./routes");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
+const validationErrorHandler = require("./middleware/validationErrorHandler");
 
 const app = express();
 
@@ -13,5 +14,7 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 app.use("/api", routes);
 app.use(notFound);
 app.use(errorHandler);
+app.use(validationErrorHandler);
+app.use(globalErrorHandler);
 
 module.exports = app;

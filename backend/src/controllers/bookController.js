@@ -1,6 +1,11 @@
 const mongoose = require("mongoose");
 const Book = require("../models/Book");
 const AppError = require("../utils/AppError");
+const {
+  requireFields,
+  validateStringLengths,
+  validatePositiveInt,
+} = require("../utils/validationHelpers");
 
 const EDITABLE_FIELDS = [
   "title",
@@ -43,9 +48,11 @@ async function findBookOr404(id) {
   if (!book) throw new AppError("Book not found", 404);
   return book;
 }
+
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
 // GET /api/books?page=1&limit=12
 // GET /api/books?search=...&category=...&available=true&page=1&limit=12
 async function getBooks(req, res) {
@@ -76,7 +83,10 @@ async function getBooks(req, res) {
     }
   }
 
-  if (req.query.available !== undefined && String(req.query.available).trim() !== "") {
+  if (
+    req.query.available !== undefined &&
+    String(req.query.available).trim() !== ""
+  ) {
     const availableVal = String(req.query.available).trim().toLowerCase();
     if (availableVal === "true") {
       filter.availableCopies = { $gt: 0 };
@@ -105,6 +115,24 @@ async function getBookById(req, res) {
 // POST /api/books  (librarian)
 async function createBook(req, res) {
   const data = pickFields(req.body);
+
+  requireFields(data, ["title", "author"]);
+
+  validateStringLengths({
+    title: { value: data.title, min: 2, max: 200 },
+    author: { value: data.author, min: 2, max: 120 },
+    isbn: { value: data.isbn, min: 5, max: 30 },
+    category: { value: data.category, min: 2, max: 80 },
+    description: { value: data.description, max: 1500 },
+  });
+
+  if (data.totalCopies !== undefined) {
+    data.totalCopies = validatePositiveInt(data.totalCopies, "totalCopies", {
+      allowZero: true,
+      max: 500,
+    });
+  }
+
   try {
     const book = await Book.create(data);
     res.status(201).json({ book });
@@ -118,11 +146,19 @@ async function updateBook(req, res) {
   const book = await findBookOr404(req.params.id);
   const data = pickFields(req.body);
 
+  validateStringLengths({
+    title: { value: data.title, min: 2, max: 200 },
+    author: { value: data.author, min: 2, max: 120 },
+    isbn: { value: data.isbn, min: 5, max: 30 },
+    category: { value: data.category, min: 2, max: 80 },
+    description: { value: data.description, max: 1500 },
+  });
+
   if (data.totalCopies !== undefined) {
-    const newTotal = Number(data.totalCopies);
-    if (!Number.isInteger(newTotal) || newTotal < 0) {
-      throw new AppError("totalCopies must be a whole number, 0 or more", 400);
-    }
+    const newTotal = validatePositiveInt(data.totalCopies, "totalCopies", {
+      allowZero: true,
+      max: 500,
+    });
     const borrowed = book.totalCopies - book.availableCopies;
     if (newTotal < borrowed) {
       throw new AppError(

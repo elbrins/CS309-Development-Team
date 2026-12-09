@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { protect, authorize } = require("../middleware/auth");
+const { protect, restrictTo } = require("../middleware/auth");
 const uploadPdf = require("../middleware/pdfUpload");
 const {
   createDigitalResource,
@@ -27,14 +27,14 @@ router.post("/", protect, uploadPdf.single("file"), createDigitalResource);
 router.patch(
   "/:id/approve",
   protect,
-  authorize("librarian", "admin"),
+  restrictTo("librarian", "admin"),
   approveDigitalResource,
 );
 
 router.patch(
   "/:id/reject",
   protect,
-  authorize("librarian", "admin"),
+  restrictTo("librarian", "admin"),
   rejectDigitalResource,
 );
 

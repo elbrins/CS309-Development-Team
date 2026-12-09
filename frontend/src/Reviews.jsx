@@ -250,6 +250,11 @@ export default function Reviews({
             return;
         }
 
+        if (trimmedComment.length < 2) {
+            setErrorMessage("Comment must be at least 2 characters.");
+            return;
+        }
+
         setLoading(true);
         try {
             const newReview = {
@@ -433,7 +438,13 @@ export default function Reviews({
                         <form onSubmit={handleSubmitReview} style={styles.form}>
                             <div style={styles.fieldGroup}>
                                 <label style={styles.label}>Star Rating</label>
-                                <StarRatingInput value={rating} onChange={setRating} />
+                                <StarRatingInput
+                                    value={rating}
+                                    onChange={(val) => {
+                                        setRating(val);
+                                        if (errorMessage) setErrorMessage("");
+                                    }}
+                                />
                             </div>
 
                             <div style={styles.fieldGroup}>
@@ -444,7 +455,10 @@ export default function Reviews({
                                     id="review-comment"
                                     rows={3}
                                     value={comment}
-                                    onChange={(e) => setComment(e.target.value)}
+                                    onChange={(e) => {
+                                        setComment(e.target.value);
+                                        if (errorMessage) setErrorMessage("");
+                                    }}
                                     placeholder="Share your thoughts about this book..."
                                     style={styles.textarea}
                                 />

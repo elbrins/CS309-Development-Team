@@ -48,21 +48,22 @@ export default function BookDetailsPage() {
           );
         }
       } catch (err) {
-        setError(err.message);
+        setError(err?.message || "Failed to load book details.");
       }
     })();
   }, [id, role, loadReviews]);
 
   // The Reviews component (built by the team) shows the form; we send the review to the API here.
   const handleReviewAdded = async (bookId, review) => {
+    setError("");
     try {
       await api(`/books/${id}/reviews`, { method: "POST", body: { rating: review.rating, comment: review.comment } });
       const d = await api(`/books/${id}`);
       setBook(d.book);
+      await loadReviews();
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || "Failed to submit review.");
     }
-    await loadReviews();
   };
 
   const reviewBook = useMemo(
@@ -72,11 +73,12 @@ export default function BookDetailsPage() {
   const currentUser = useMemo(() => ({ name: user?.name || "Guest", role: cap(role) }), [user, role]);
 
   const confirmDelete = async (b) => {
+    setError("");
     try {
       await api(`/books/${b.id}`, { method: "DELETE" });
       navigate("/librarian");
     } catch (err) {
-      setError(err.message);
+      setError(err?.message || "Failed to delete book.");
       setToDelete(null);
     }
   };

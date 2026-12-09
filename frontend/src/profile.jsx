@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './api';
 import { useAuth } from './context/AuthContext';
-import { LoadingBox, ErrorBox } from './components/UIStatus';
+import { LoadingBox } from './components/UIStatus';
 
 export default function Profile() {
     const { saveUser } = useAuth();
@@ -19,18 +19,27 @@ export default function Profile() {
                 setProfile(user);
                 setName(user.name);
             })
-            .catch((err) => setError(err.message));
+            .catch((err) => setError(err?.message || 'Failed to load profile.'));
     }, []);
+
+    const validateName = (value) => {
+        const trimmed = value.trim();
+        if (!trimmed) return 'Full name is required.';
+        if (trimmed.length < 2) return 'Full name must be at least 2 characters.';
+        return '';
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!isEditing) {
             setMessage('');
+            setError('');
             setIsEditing(true);
             return;
         }
-        if (!name.trim()) {
-            setError('Name cannot be empty.');
+        const validationError = validateName(name);
+        if (validationError) {
+            setError(validationError);
             return;
         }
         setSaving(true);
@@ -42,28 +51,11 @@ export default function Profile() {
             setIsEditing(false);
             setMessage('Profile updated.');
         } catch (err) {
-            setError(err.message);
+            setError(err?.message || 'Failed to update profile.');
         } finally {
             setSaving(false);
         }
     };
-
-    // const handleToggleEdit = (e) => {
-    //     e.preventDefault();
-    //     setError('');
-    //     if (isEditing) {
-    //         setLoading(true);
-    //         try {
-    //             setIsEditing(false);
-    //         } catch (err) {
-    //             setError(err?.message || 'Failed to save profile changes.');
-    //         } finally {
-    //             setLoading(false);
-    //         }
-    //     } else {
-    //         setIsEditing(true);
-    //     }
-    // };
 
     if (loading) {
         return (
@@ -74,13 +66,8 @@ export default function Profile() {
         );
     }
 
-    if (error) {
-        return <ErrorBox title="Something went wrong" description={error} />;
-    }
-
-
     const handleCancel = () => {
-        setName(profile.name);
+        setName(profile ? profile.name : '');
         setError('');
         setIsEditing(false);
     };
@@ -107,7 +94,10 @@ export default function Profile() {
                             <input
                                 type="text"
                                 value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    if (error) setError('');
+                                }}
                                 placeholder="Enter your full name"
                                 style={styles.input}
                             />

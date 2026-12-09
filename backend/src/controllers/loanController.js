@@ -15,15 +15,24 @@ exports.checkout = async (req, res, next) => {
     if (!reservation) {
       return res.status(404).json({ message: "Reservation not found or not pending" });
     }
-    const dueDate = new Date(Date.now() + LOAN_DAYS * 24 * 60 * 60 * 1000);
-    await Loan.insertMany(
-      reservation.books.map((book) => ({
-        reservation: reservation._id,
-        book,
-        user: reservation.user,
-        dueDate,
-      }))
-    );
+
+    try {
+      const dueDate = new Date(Date.now() + LOAN_DAYS * 24 * 60 * 60 * 1000);
+      await Loan.insertMany(
+        reservation.books.map((book) => ({
+          reservation: reservation._id,
+          book,
+          user: reservation.user,
+          dueDate,
+        }))
+      );
+    } catch (err) {
+      // Undo: remove any loans that were created and put the reservation back to pending
+      await Loan.deleteMany({ reservation: reservation._id }).catch(() => {});
+      await Reservation.findByIdAndUpdate(reservation._id, { status: "pending" }).catch(() => {});
+      throw err;
+    }
+
     const loans = await populateLoan(Loan.find({ reservation: reservation._id }));
     res.status(201).json({ reservation, loans });
   } catch (err) {

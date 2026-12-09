@@ -20,5 +20,4 @@ router.use("/reservations", require("./reservationRoutes"));
 router.use("/loans", require("./loanRoutes"));
 router.use("/digital-resources", digitalResourceRoutes);
 
-
 module.exports = router;

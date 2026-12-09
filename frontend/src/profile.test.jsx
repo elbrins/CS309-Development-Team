@@ -23,7 +23,7 @@ describe("Profile page", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "  " } });
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
-    expect(await screen.findByText("Name cannot be empty.")).toBeInTheDocument();
+    expect(await screen.findByText("Full name is required.")).toBeInTheDocument();
     expect(screen.getByText("My Profile")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
   });

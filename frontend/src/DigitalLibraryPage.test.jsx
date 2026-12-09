@@ -36,6 +36,10 @@ describe("Digital library guest access", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText("Public Book")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open PDF/i })).toHaveAttribute(
+      "href",
+      "https://example.com/public-book.pdf"
+    );
     expect(getDigitalResources).toHaveBeenCalledTimes(2);
   });
 });

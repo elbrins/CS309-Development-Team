@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
-import { LoadingBox, ErrorBox } from "./components/UIStatus";
+import { LoadingBox } from "./components/UIStatus";
 
 function Login() {
   const { login } = useAuth();
@@ -47,22 +47,13 @@ function Login() {
     );
   }
 
-  if (error) {
-    return (
-      <ErrorBox
-        title="Login failed"
-        description={error}
-        onRetry={submitLogin}
-        onDismiss={() => setError("")}
-      />
-    );
-  }
-
   return (
     <div className="app">
       <div className="auth-card">
         <h1>Welcome Back!</h1>
         <p className="subtitle">Please login to your account</p>
+
+        {error && <div className="lib-alert-error" role="alert">{error}</div>}
 
         {location.state?.registered && (
           <div className="lib-alert-success">
@@ -77,7 +68,10 @@ function Login() {
               type="email"
               placeholder="Enter your email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
               required
             />
           </div>
@@ -88,7 +82,10 @@ function Login() {
               type={showPassword ? "text" : "password"}
               placeholder="Enter your password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError("");
+              }}
               required
             />
             <label className="show-password">

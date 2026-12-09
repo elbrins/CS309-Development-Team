@@ -31,6 +31,13 @@ export default function Profile() {
         loadProfile();
     }, [loadProfile]);
 
+    const validateName = (value) => {
+        const trimmed = value.trim();
+        if (!trimmed) return 'Full name is required.';
+        if (trimmed.length < 2) return 'Full name must be at least 2 characters.';
+        return '';
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!isEditing) {
@@ -39,8 +46,9 @@ export default function Profile() {
             setIsEditing(true);
             return;
         }
-        if (!name.trim()) {
-            setError('Name cannot be empty.');
+        const validationError = validateName(name);
+        if (validationError) {
+            setError(validationError);
             return;
         }
         setSaving(true);
@@ -52,7 +60,7 @@ export default function Profile() {
             setIsEditing(false);
             setMessage('Profile updated.');
         } catch (err) {
-            setError(err.message);
+            setError(err?.message || 'Failed to update profile.');
         } finally {
             setSaving(false);
         }
@@ -68,7 +76,7 @@ export default function Profile() {
     }
 
     const handleCancel = () => {
-        setName(profile.name);
+        setName(profile ? profile.name : '');
         setError('');
         setIsEditing(false);
     };

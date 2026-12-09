@@ -36,10 +36,17 @@ export default function LibrarianBooksPage() {
       {notice && <div className="lib-alert-success">{notice}</div>}
       <div className="lib-card">
         <table className="lib-table">
-          <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Available</th><th></th></tr></thead>
+          <thead><tr><th>Cover</th><th>Title</th><th>Author</th><th>Category</th><th>Available</th><th></th></tr></thead>
           <tbody>
             {books.map((b) => (
               <tr key={b.id}>
+                <td className="manage-book-cover-cell">
+                  {b.coverUrl ? (
+                    <img className="manage-book-cover" src={b.coverUrl} alt={`${b.title} cover`} />
+                  ) : (
+                    <span className="manage-book-cover-placeholder">No cover</span>
+                  )}
+                </td>
                 <td><Link to={`/books/${b.id}`}>{b.title}</Link></td>
                 <td>{b.author}</td>
                 <td>{b.category}</td>

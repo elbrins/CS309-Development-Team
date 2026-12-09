@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Login from "./Login";
 import Register from "./Register";
 import { useAuth } from "./context/AuthContext";
@@ -20,9 +20,8 @@ describe("Authentication page errors", () => {
     useAuth.mockReturnValue({ login, register });
   });
 
-  test("Retry resubmits login and Back to form lets the user edit", async () => {
+  test("keeps the login form available after invalid credentials", async () => {
     login
-      .mockRejectedValueOnce(new Error("Invalid credentials"))
       .mockRejectedValueOnce(new Error("Invalid credentials"))
       .mockResolvedValueOnce({});
 
@@ -36,19 +35,22 @@ describe("Authentication page errors", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Login" }));
 
-    expect(await screen.findByText("Invalid credentials")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("Invalid credentials")).toBeInTheDocument();
-    expect(login).toHaveBeenCalledTimes(2);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid credentials");
+    expect(screen.getByPlaceholderText("Enter your email")).toHaveValue("ada@example.com");
+    expect(screen.getByPlaceholderText("Enter your password")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Back to form" }));
-    expect(screen.getByPlaceholderText("Enter your email")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Enter your email"), {
+      target: { value: "ada.correct@example.com" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Login" }));
     await screen.findByRole("button", { name: "Login" });
-    expect(login).toHaveBeenCalledTimes(3);
+
+    await waitFor(() => expect(login).toHaveBeenCalledTimes(2));
+    expect(login).toHaveBeenLastCalledWith("ada.correct@example.com", "password");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  test("Retry resubmits registration with the entered form values", async () => {
+  test("keeps registration values available after a server error", async () => {
     register
       .mockRejectedValueOnce(new Error("Email already exists"))
       .mockResolvedValueOnce({});
@@ -69,16 +71,22 @@ describe("Authentication page errors", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
 
-    expect(await screen.findByText("Email already exists")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Email already exists");
+    expect(screen.getByPlaceholderText("Enter your email")).toHaveValue("ada@example.com");
+
+    fireEvent.change(screen.getByPlaceholderText("Enter your email"), {
+      target: { value: "ada.new@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
     await screen.findByRole("button", { name: "Create Account" });
 
     expect(register).toHaveBeenCalledTimes(2);
     expect(register).toHaveBeenLastCalledWith({
       name: "Ada Lovelace",
-      email: "ada@example.com",
+      email: "ada.new@example.com",
       password: "password",
       role: "student",
     });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

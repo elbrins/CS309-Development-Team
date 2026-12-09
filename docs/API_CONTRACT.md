@@ -108,3 +108,16 @@ Written by Kamal. Frontend builds against these shapes with mock data. If someth
 2. A reservation is all-or-nothing. If any book is unavailable, the response lists `unavailableBookIds` so the frontend can show the student which books to remove from the basket.
 3. Only a student who returned a book can review it, so reviews come from real borrowers.
 4. No admin role. Anyone can register as a student or a librarian.
+
+---
+
+## Implementation notes (v0.3, final)
+
+The code differs from the sections above in these places. The code is the source of truth.
+
+- Profile: `GET` and `PUT /api/profile` (not `/users/me`). Only `name` is editable.
+- Cover upload: `POST /api/uploads/cover`, multipart with `cover` and `bookId` (not `/books/:id/cover`).
+- Reviews: a second review by the same student updates the first (response 201), not 409. Review shape: `{ id, user: { name, role }, rating, comment, createdAt }`.
+- Reservations: if a student already holds a book (pending reservation or unreturned loan), the response is 409 with `alreadyHeldBookIds`.
+- Digital resources: `GET /api/digital`, `POST /api/digital` (multipart `bookId` and `pdf`, librarian only), `PATCH /api/digital/:id/approval` with `{ "approved": true | false }`. Students see approved items only.
+- There is no admin role and no `/users` admin endpoints.

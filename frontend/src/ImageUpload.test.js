@@ -12,8 +12,9 @@ describe("ImageUpload Component", () => {
         });
         expect(screen.getByText(/No cover uploaded yet/i)).toBeInTheDocument();
 
-        const saveBtn = screen.getByRole("button", { name: /Save Cover Image/i });
-        expect(saveBtn).toBeDisabled();
+        expect(
+            screen.getByRole("button", { name: /Save Cover Image/i })
+        ).toBeDisabled();
 
         const file = new File(["fake-image-bytes"], "db-cover.png", {
             type: "image/png",
@@ -26,6 +27,7 @@ describe("ImageUpload Component", () => {
             expect(screen.getByAltText("Selected cover preview")).toBeInTheDocument();
         });
         expect(screen.getByText(/db-cover\.png/i)).toBeInTheDocument();
+        const saveBtn = screen.getByRole("button", { name: /Save Cover Image/i });
         expect(saveBtn).toBeEnabled();
 
         fireEvent.click(saveBtn);

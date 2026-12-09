@@ -143,7 +143,7 @@ All paths start with `/api`. Details are in `docs/API_CONTRACT.md`.
 | GET | `/loans/mine` | student |
 | GET | `/loans?status=active` | librarian |
 | POST | `/loans/:id/return` | librarian |
-| GET | `/digital` | logged in |
+| GET | `/digital` | public (approved only); librarian sees all |
 | POST | `/digital` (multipart: `bookId` and `pdf`) | librarian |
 | PATCH | `/digital/:id/approval` (`{ "approved": true }`) | librarian |
 

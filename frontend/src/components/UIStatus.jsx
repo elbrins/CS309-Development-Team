@@ -77,15 +77,29 @@ export function ErrorBox({
                              description,
                              message = "Something went wrong while loading data.",
                              onRetry,
+                             onDismiss,
                          }) {
     return (
         <div style={{ ...cardStyle, ...errorCardStyle }}>
             <h3 style={titleStyle}>{title}</h3>
             <p style={descStyle}>{description || message}</p>
-            {onRetry && (
-                <button type="button" style={retryBtnStyle} onClick={onRetry}>
-                    Retry
-                </button>
+            {(onRetry || onDismiss) && (
+                <div style={{ display: "flex", justifyContent: "center", gap: "8px" }}>
+                    {onRetry && (
+                        <button type="button" style={retryBtnStyle} onClick={onRetry}>
+                            Retry
+                        </button>
+                    )}
+                    {onDismiss && (
+                        <button
+                            type="button"
+                            style={{ ...retryBtnStyle, backgroundColor: "#64748b" }}
+                            onClick={onDismiss}
+                        >
+                            Back to form
+                        </button>
+                    )}
+                </div>
             )}
         </div>
     );

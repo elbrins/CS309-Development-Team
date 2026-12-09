@@ -11,7 +11,6 @@ function Register() {
 
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "", role: "student" });
   const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -26,9 +25,7 @@ function Register() {
     return e;
   };
 
-  const handleSubmit = async (ev) => {
-    ev.preventDefault();
-    setServerError("");
+  const submitRegistration = async () => {
     setError("");
     const e = validate();
     setErrors(e);
@@ -39,11 +36,15 @@ function Register() {
       await register({ name: form.name.trim(), email: form.email.trim(), password: form.password, role: form.role });
       navigate("/login", { state: { registered: true } });
     } catch (err) {
-      setServerError(err.message);
       setError(err?.message || "Failed to submit registration form.");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (ev) => {
+    ev.preventDefault();
+    submitRegistration();
   };
 
   if (loading) {
@@ -56,7 +57,14 @@ function Register() {
   }
 
   if (error) {
-    return <ErrorBox title="Registration failed" description={error} onRetry={() => setError("")} />;
+    return (
+      <ErrorBox
+        title="Registration failed"
+        description={error}
+        onRetry={submitRegistration}
+        onDismiss={() => setError("")}
+      />
+    );
   }
 
   return (
@@ -64,8 +72,6 @@ function Register() {
       <div className="auth-card">
         <h1>Create Account</h1>
         <p className="subtitle">Create your account to get started</p>
-
-        {serverError && <div className="lib-alert-error">{serverError}</div>}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">

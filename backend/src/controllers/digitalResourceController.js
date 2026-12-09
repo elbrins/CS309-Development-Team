@@ -46,7 +46,7 @@ exports.createResource = async (req, res) => {
 
 // GET /api/digital  (logged in): students see approved only, librarians see all
 exports.listResources = async (req, res) => {
-  const filter = req.user.role === "librarian" ? {} : { status: "approved" };
+  const filter = req.user?.role === "librarian" ? {} : { status: "approved" };
   if (req.query.bookId && mongoose.isValidObjectId(req.query.bookId)) {
     filter.book = req.query.bookId;
   }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { useAuth } from './context/AuthContext';
 import { LoadingBox, ErrorBox } from './components/UIStatus';
@@ -11,21 +11,31 @@ export default function Profile() {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
-    const [loading] = useState(false);
+    const [loading, setLoading] = useState(true);
+
+    const loadProfile = useCallback(async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const { user } = await api('/profile');
+            setProfile(user);
+            setName(user.name);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
-        api('/profile')
-            .then(({ user }) => {
-                setProfile(user);
-                setName(user.name);
-            })
-            .catch((err) => setError(err.message));
-    }, []);
+        loadProfile();
+    }, [loadProfile]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!isEditing) {
             setMessage('');
+            setError('');
             setIsEditing(true);
             return;
         }
@@ -48,36 +58,14 @@ export default function Profile() {
         }
     };
 
-    // const handleToggleEdit = (e) => {
-    //     e.preventDefault();
-    //     setError('');
-    //     if (isEditing) {
-    //         setLoading(true);
-    //         try {
-    //             setIsEditing(false);
-    //         } catch (err) {
-    //             setError(err?.message || 'Failed to save profile changes.');
-    //         } finally {
-    //             setLoading(false);
-    //         }
-    //     } else {
-    //         setIsEditing(true);
-    //     }
-    // };
-
     if (loading) {
         return (
             <LoadingBox
-                title="Saving profile..."
-                description="Please wait while updating your profile details."
+                title="Loading profile..."
+                description="Please wait while your profile details load."
             />
         );
     }
-
-    if (error) {
-        return <ErrorBox title="Something went wrong" description={error} />;
-    }
-
 
     const handleCancel = () => {
         setName(profile.name);
@@ -86,7 +74,13 @@ export default function Profile() {
     };
 
     if (!profile) {
-        return <div style={styles.page}><div style={styles.card}>{error || 'Loading...'}</div></div>;
+        return (
+            <ErrorBox
+                title="Unable to load profile"
+                description={error || 'Your profile could not be loaded.'}
+                onRetry={loadProfile}
+            />
+        );
     }
 
     return (
@@ -107,7 +101,10 @@ export default function Profile() {
                             <input
                                 type="text"
                                 value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    setError('');
+                                }}
                                 placeholder="Enter your full name"
                                 style={styles.input}
                             />

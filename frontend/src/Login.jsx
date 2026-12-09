@@ -14,8 +14,7 @@ function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submitLogin = async () => {
     setError("");
 
     if (!email.trim() || !password) {
@@ -34,6 +33,11 @@ function Login() {
     }
   };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    submitLogin();
+  };
+
   if (loading) {
     return (
       <LoadingBox
@@ -44,7 +48,14 @@ function Login() {
   }
 
   if (error) {
-    return <ErrorBox title="Login failed" description={error} onRetry={() => setError("")} />;
+    return (
+      <ErrorBox
+        title="Login failed"
+        description={error}
+        onRetry={submitLogin}
+        onDismiss={() => setError("")}
+      />
+    );
   }
 
   return (

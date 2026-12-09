@@ -21,17 +21,18 @@ export default function DigitalLibraryPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const loadResources = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setLoadError("");
     try {
       const list = await getDigitalResources();
       setResources(list);
     } catch (err) {
-      setError(err.message || "Failed to load digital library resources.");
+      setLoadError(err.message || "Failed to load digital library resources.");
     } finally {
       setLoading(false);
     }
@@ -45,8 +46,8 @@ export default function DigitalLibraryPage() {
       if (list.length > 0) {
         setSelectedBookId((prev) => prev || list[0].id || list[0]._id || "");
       }
-    } catch {
-      // Keep book selection available without blocking the page
+    } catch (err) {
+      setError(err.message || "Failed to load books for the upload form.");
     }
   }, []);
 
@@ -132,7 +133,15 @@ export default function DigitalLibraryPage() {
       {!user && (
         <p>Browse approved digital resources or sign in based on your role.</p>
       )}
-      {error && <p className="lib-error">{error}</p>}
+      {loadError && (
+        <p className="lib-error" role="alert">
+          {loadError}{" "}
+          <button type="button" onClick={loadResources} disabled={loading}>
+            Retry
+          </button>
+        </p>
+      )}
+      {error && <p className="lib-error" role="alert">{error}</p>}
       {notice && <p className="lib-success">{notice}</p>}
 
       {isLibrarian && (

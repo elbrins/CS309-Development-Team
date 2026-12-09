@@ -18,6 +18,6 @@ router.use("/uploads", uploadRoutes);
 router.use("/profile", profileRoutes);
 router.use("/reservations", require("./reservationRoutes"));
 router.use("/loans", require("./loanRoutes"));
-router.use("/digital-resources", digitalResourceRoutes);
+router.use("/digital", digitalResourceRoutes);
 
 module.exports = router;

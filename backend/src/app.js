@@ -15,6 +15,6 @@ app.use("/api", routes);
 app.use(notFound);
 app.use(errorHandler);
 app.use(validationErrorHandler);
-app.use(globalErrorHandler);
+// app.use(globalErrorHandler);
 
 module.exports = app;

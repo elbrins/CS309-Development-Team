@@ -1,131 +1,73 @@
+const fs = require("fs");
 const mongoose = require("mongoose");
 const DigitalResource = require("../models/DigitalResource");
+const Book = require("../models/Book");
 const AppError = require("../utils/AppError");
 
-function buildFileUrl(req, filename) {
-  const protocol = req.headers["x-forwarded-proto"] || req.protocol;
-  const host = req.get("host");
-  return `${protocol}://${host}/uploads/pdfs/${filename}`;
-}
+// The shape from the API contract: { id, bookId, bookTitle, pdfUrl, status }
+const format = (r) => ({
+  id: r.id,
+  bookId: r.book ? String(r.book._id || r.book) : "",
+  bookTitle: r.book?.title || "",
+  book: r.book ? { id: String(r.book._id || r.book), title: r.book.title || "" } : null,
+  pdfUrl: r.pdfUrl,
+  status: r.status,
+  createdAt: r.createdAt,
+});
 
-// POST /api/digital-resources
-async function createDigitalResource(req, res) {
+const removeFile = (file) => file && fs.unlink(file.path, () => {});
+
+// POST /api/digital  (librarian) multipart: bookId + pdf
+exports.createResource = async (req, res) => {
   if (!req.file) {
-    throw new AppError("Please upload a valid PDF file", 400);
+    throw new AppError("Please upload a PDF file with field name 'pdf'", 400);
+  }
+  const { bookId } = req.body || {};
+  if (!bookId || !mongoose.isValidObjectId(bookId)) {
+    removeFile(req.file);
+    throw new AppError("A valid bookId is required", 400);
+  }
+  const book = await Book.findById(bookId);
+  if (!book) {
+    removeFile(req.file);
+    throw new AppError("Book not found", 404);
   }
 
-  const title = (req.body?.title || "").trim();
-  if (!title) {
-    throw new AppError("Title is required", 400);
-  }
-
-  const userId = req.user?._id || req.user?.id;
-  if (!userId) {
-    throw new AppError("Not authenticated", 401);
-  }
-
+  const pdfUrl = `${req.protocol}://${req.get("host")}/uploads/pdfs/${req.file.filename}`;
   const resource = await DigitalResource.create({
-    title,
-    description: (req.body?.description || "").trim(),
-    category: (req.body?.category || "General").trim(),
-    fileUrl: buildFileUrl(req, req.file.filename),
-    fileName: req.file.originalname,
-    fileSize: req.file.size,
-    mimeType: req.file.mimetype,
-    status: "pending",
-    uploadedBy: userId,
+    book: book._id,
+    pdfUrl,
+    filename: req.file.originalname,
+    uploadedBy: req.user._id,
   });
+  await resource.populate("book", "title");
+  res.status(201).json({ resource: format(resource) });
+};
 
-  res.status(201).json({ resource });
-}
-
-// GET /api/digital-resources
-async function getDigitalResources(req, res) {
-  const role = req.user?.role;
-  const isStaff = role === "librarian" || role === "admin";
-
-  const filter = {};
-
-  if (!isStaff) {
-    filter.status = "approved";
-  } else if (req.query?.status) {
-    const allowedStatuses = ["pending", "approved", "rejected"];
-    if (!allowedStatuses.includes(req.query.status)) {
-      throw new AppError("Invalid status filter", 400);
-    }
-    filter.status = req.query.status;
+// GET /api/digital  (logged in): students see approved only, librarians see all
+exports.listResources = async (req, res) => {
+  const filter = req.user.role === "librarian" ? {} : { status: "approved" };
+  if (req.query.bookId && mongoose.isValidObjectId(req.query.bookId)) {
+    filter.book = req.query.bookId;
   }
+  const items = await DigitalResource.find(filter).sort({ createdAt: -1 }).populate("book", "title");
+  res.json({ resources: items.map(format) });
+};
 
-  if (req.query?.category) {
-    filter.category = String(req.query.category).trim();
+// PATCH /api/digital/:id/approval  (librarian) body { approved: true | false }
+exports.setApproval = async (req, res) => {
+  const approved = req.body?.approved;
+  if (typeof approved !== "boolean") {
+    throw new AppError("approved must be true or false", 400);
   }
-
-  const resources = await DigitalResource.find(filter)
-    .populate("uploadedBy", "name email role")
-    .populate("reviewedBy", "name email role")
-    .sort({ createdAt: -1 });
-
-  res.status(200).json({ resources });
-}
-
-// PATCH /api/digital-resources/:id/approve
-async function approveDigitalResource(req, res) {
-  const { id } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    throw new AppError("Invalid resource ID", 400);
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    throw new AppError("Resource not found", 404);
   }
-
-  const reviewerId = req.user?._id || req.user?.id;
   const resource = await DigitalResource.findByIdAndUpdate(
-    id,
-    {
-      status: "approved",
-      rejectionReason: "",
-      reviewedBy: reviewerId,
-      reviewedAt: new Date(),
-    },
-    { new: true, runValidators: true },
-  );
-
-  if (!resource) {
-    throw new AppError("Digital resource not found", 404);
-  }
-
-  res.status(200).json({ resource });
-}
-
-// PATCH /api/digital-resources/:id/reject
-async function rejectDigitalResource(req, res) {
-  const { id } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    throw new AppError("Invalid resource ID", 400);
-  }
-
-  const reviewerId = req.user?._id || req.user?.id;
-  const reason =
-    typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
-
-  const resource = await DigitalResource.findByIdAndUpdate(
-    id,
-    {
-      status: "rejected",
-      rejectionReason: reason,
-      reviewedBy: reviewerId,
-      reviewedAt: new Date(),
-    },
-    { new: true, runValidators: true },
-  );
-
-  if (!resource) {
-    throw new AppError("Digital resource not found", 404);
-  }
-
-  res.status(200).json({ resource });
-}
-
-module.exports = {
-  createDigitalResource,
-  getDigitalResources,
-  approveDigitalResource,
-  rejectDigitalResource,
+    req.params.id,
+    { status: approved ? "approved" : "rejected", approvedBy: req.user._id },
+    { new: true }
+  ).populate("book", "title");
+  if (!resource) throw new AppError("Resource not found", 404);
+  res.json({ resource: format(resource) });
 };

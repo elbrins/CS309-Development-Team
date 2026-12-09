@@ -1,43 +1,22 @@
-const path = require("path");
 const fs = require("fs");
+const path = require("path");
 const multer = require("multer");
 const AppError = require("../utils/AppError");
 
-const uploadDir = path.join(__dirname, "../../uploads/pdfs");
-fs.mkdirSync(uploadDir, { recursive: true });
+const dir = path.join(__dirname, "../../uploads/pdfs");
+fs.mkdirSync(dir, { recursive: true });
 
 const storage = multer.diskStorage({
-  destination(req, file, cb) {
-    cb(null, uploadDir);
-  },
-  filename(req, file, cb) {
-    const safeBase = path
-      .basename(file.originalname, path.extname(file.originalname))
-      .replace(/[^a-zA-Z0-9_-]/g, "_")
-      .slice(0, 50);
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${safeBase || "resource"}-${uniqueSuffix}.pdf`);
-  },
+  destination: (req, file, cb) => cb(null, dir),
+  filename: (req, file, cb) =>
+    cb(null, `digital-${Date.now()}-${Math.round(Math.random() * 1e9)}.pdf`),
 });
 
-function pdfFileFilter(req, file, cb) {
-  const ext = path.extname(file.originalname).toLowerCase();
-  const isPdfMime = file.mimetype === "application/pdf";
-  const isPdfExt = ext === ".pdf";
-
-  if (isPdfMime && isPdfExt) {
-    cb(null, true);
-  } else {
-    cb(new AppError("Only PDF files are allowed", 400), false);
+const fileFilter = (req, file, cb) => {
+  if (file.mimetype !== "application/pdf") {
+    return cb(new AppError("Only PDF files are allowed", 400));
   }
-}
+  cb(null, true);
+};
 
-const uploadPdf = multer({
-  storage,
-  fileFilter: pdfFileFilter,
-  limits: {
-    fileSize: 15 * 1024 * 1024, // 15 MB
-  },
-});
-
-module.exports = uploadPdf;
+module.exports = multer({ storage, fileFilter, limits: { fileSize: 15 * 1024 * 1024 } });

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { LoadingBox, EmptyBox, ErrorBox } from "../components/UIStatus";
+import { EmptyBox, ErrorBox } from "../components/UIStatus";
 
 const BOOKS_STORAGE_KEY = "library_books";
 

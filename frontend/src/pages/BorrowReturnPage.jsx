@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   LoadingBox,
   EmptyBox,
-  ErrorBox,
 } from "../components/UIStatus";
 import { api } from "../api";
 

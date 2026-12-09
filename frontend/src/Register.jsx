@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
-import { LoadingBox, ErrorBox } from "./components/UIStatus";
+import { LoadingBox } from "./components/UIStatus";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -12,24 +12,45 @@ function Register() {
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "", role: "student" });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
   const validate = () => {
     const e = {};
-    if (!form.name.trim()) e.name = "Full name is required.";
-    if (!EMAIL_RE.test(form.email.trim())) e.email = "Enter a valid email address.";
-    if (form.password.length < 8) e.password = "Password must be at least 8 characters.";
-    if (form.confirm !== form.password) e.confirm = "Passwords do not match.";
+    const trimmedName = form.name.trim();
+    const trimmedEmail = form.email.trim();
+
+    if (!trimmedName) {
+      e.name = "Full name is required.";
+    } else if (trimmedName.length < 2) {
+      e.name = "Full name must be at least 2 characters.";
+    }
+
+    if (!trimmedEmail) {
+      e.email = "Email address is required.";
+    } else if (!EMAIL_RE.test(trimmedEmail)) {
+      e.email = "Please enter a valid email address.";
+    }
+
+    if (!form.password) {
+      e.password = "Password is required.";
+    } else if (form.password.length < 8) {
+      e.password = "Password must be at least 8 characters.";
+    }
+
+    if (!form.confirm) {
+      e.confirm = "Please confirm your password.";
+    } else if (form.confirm !== form.password) {
+      e.confirm = "Passwords do not match.";
+    }
+
     return e;
   };
 
   const handleSubmit = async (ev) => {
     ev.preventDefault();
     setServerError("");
-    setError("");
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -39,8 +60,7 @@ function Register() {
       await register({ name: form.name.trim(), email: form.email.trim(), password: form.password, role: form.role });
       navigate("/login", { state: { registered: true } });
     } catch (err) {
-      setServerError(err.message);
-      setError(err?.message || "Failed to submit registration form.");
+      setServerError(err?.message || "Failed to submit registration form. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -53,10 +73,6 @@ function Register() {
         description="Please wait while submitting your registration."
       />
     );
-  }
-
-  if (error) {
-    return <ErrorBox title="Registration failed" description={error} onRetry={() => setError("")} />;
   }
 
   return (

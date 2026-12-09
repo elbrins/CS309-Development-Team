@@ -1,219 +1,63 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
-import RoleGuard from "../components/RoleGuard";
-import DeleteBookModal from "../components/DeleteBookModal";
-import { LoadingBox, EmptyBox, ErrorBox } from "../components/UIStatus";
-
-const INITIAL_FEATURED_BOOKS = [
-  {
-    id: 1,
-    title: "Clean Code",
-    author: "Robert C. Martin",
-    category: "Software Engineering",
-    availableCopies: 4,
-    featured: true,
-  },
-  {
-    id: 2,
-    title: "Introduction to Algorithms",
-    author: "Thomas H. Cormen",
-    category: "Computer Science",
-    availableCopies: 2,
-    featured: true,
-  },
-  {
-    id: 3,
-    title: "Computer Networking: A Top-Down Approach",
-    author: "James F. Kurose",
-    category: "Networks",
-    availableCopies: 0,
-    featured: true,
-  },
-  {
-    id: 4,
-    title: "Artificial Intelligence: A Modern Approach",
-    author: "Stuart Russell",
-    category: "AI",
-    availableCopies: 5,
-    featured: true,
-  },
-];
+import BookCard from "../components/BookCard";
 
 function HomePage() {
-  const { user, role, switchRoleDemo } = useAuth();
+  const { user, role } = useAuth();
   const navigate = useNavigate();
-  const [books, setBooks] = useState(INITIAL_FEATURED_BOOKS);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [bookToDelete, setBookToDelete] = useState(null);
-  const [statusMessage, setStatusMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [query, setQuery] = useState("");
+  const [books, setBooks] = useState([]);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     api("/books?limit=4")
-      .then((data) => {
-        if (Array.isArray(data?.books)) {
-          setBooks(data.books);
-        }
-      })
-      .catch(() => {
-        // Keep initial featured books if API is unavailable
-      })
+      .then((data) => setBooks(data.books))
+      .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
-  const filteredBooks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return books;
-    return books.filter(
-      (b) =>
-        b.title.toLowerCase().includes(q) ||
-        b.author.toLowerCase().includes(q) ||
-        b.category.toLowerCase().includes(q)
-    );
-  }, [books, searchQuery]);
-
-  const handleConfirmDelete = async (book) => {
-    setError("");
-    setLoading(true);
-    try {
-      setBooks((prev) => prev.filter((item) => item.id !== book.id));
-      setBookToDelete(null);
-      setStatusMessage(`"${book.title}" has been deleted.`);
-      setTimeout(() => setStatusMessage(""), 3000);
-    } catch (err) {
-      setError(err?.message || "Failed to delete book.");
-    } finally {
-      setLoading(false);
-    }
+  const handleSearch = (e) => {
+    e.preventDefault();
+    navigate(`/catalog?search=${encodeURIComponent(query.trim())}`);
   };
-
-  if (loading) {
-    return (
-      <LoadingBox
-        title="Updating library..."
-        description="Please wait while applying changes."
-      />
-    );
-  }
-
-  if (error) {
-    return <ErrorBox title="Something went wrong" description={error} />;
-  }
 
   return (
     <>
       <section className="lib-card hero-section">
-        <div className="hero-badge">
-          {user ? `Logged in as: ${user.name} (${role})` : "Guest Visitor"}
-        </div>
+        <div className="hero-badge">{user ? `Logged in as: ${user.name} (${role})` : "Guest Visitor"}</div>
         <h1>Welcome to the Smart Library System</h1>
         <p className="subtitle">
-          Discover featured books, search by title or author, and manage your library
-          activity in one place.
+          Find a book, check how many copies are available, and reserve it online.
         </p>
-
-        <div className="search-box">
+        <form className="search-box" onSubmit={handleSearch}>
           <input
             type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search featured books by title, author, or category..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by title or author..."
           />
-          {searchQuery && (
-            <button
-              type="button"
-              className="lib-btn-outline"
-              onClick={() => setSearchQuery("")}
-            >
-              Clear
-            </button>
-          )}
-        </div>
-
-        <div className="demo-role-bar">
-          <span>Test Role:</span>
-          {["student", "librarian", "admin"].map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`role-pill ${role === r ? "active" : ""}`}
-              onClick={() => switchRoleDemo(r)}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
+          <button type="submit" className="lib-btn-primary">Search</button>
+        </form>
       </section>
-
-      {statusMessage && <div className="lib-alert-success">{statusMessage}</div>}
 
       <section className="featured-section">
         <div className="section-header">
-          <h2>Featured Books</h2>
-          <span className="count-tag">{filteredBooks.length} books</span>
+          <h2>Latest Books</h2>
         </div>
-
-        {filteredBooks.length === 0 ? (
-          <EmptyBox
-            title="No books matched your search"
-            description="No books matched your search."
-          />
+        {error && <div className="lib-alert-error">{error}</div>}
+        {loading ? (
+          <p className="subtitle">Loading...</p>
+        ) : books.length === 0 && !error ? (
+          <div className="lib-card empty-state"><p>No books yet.</p></div>
         ) : (
           <div className="books-grid">
-            {filteredBooks.map((book) => {
-              const isAvailable = book.availableCopies > 0;
-              return (
-                <div key={book.id} className="lib-card book-card">
-                  <div className="book-top">
-                    <span className="book-category">{book.category}</span>
-                    <span
-                      className={`availability-badge ${
-                        isAvailable ? "available" : "unavailable"
-                      }`}
-                    >
-                      {isAvailable
-                        ? `${book.availableCopies} Available`
-                        : "Out of Stock"}
-                    </span>
-                  </div>
-
-                  <h3 className="book-title">{book.title}</h3>
-                  <p className="book-author">by {book.author}</p>
-
-                  <div className="book-actions">
-                    <button
-                      type="button"
-                      className="lib-btn-primary"
-                      onClick={() => navigate(`/books/${book.id}`)}
-                    >
-                      View Details
-                    </button>
-
-                    <RoleGuard allowedRoles={["librarian", "admin"]}>
-                      <button
-                        type="button"
-                        className="lib-btn-danger"
-                        onClick={() => setBookToDelete(book)}
-                      >
-                        Delete
-                      </button>
-                    </RoleGuard>
-                  </div>
-                </div>
-              );
-            })}
+            {books.map((b) => <BookCard key={b.id} book={b} />)}
           </div>
         )}
       </section>
-
-      <DeleteBookModal
-        book={bookToDelete}
-        onCancel={() => setBookToDelete(null)}
-        onConfirm={handleConfirmDelete}
-      />
     </>
   );
 }

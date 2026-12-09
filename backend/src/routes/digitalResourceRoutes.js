@@ -1,41 +1,12 @@
 const router = require("express").Router();
 const { protect, restrictTo } = require("../middleware/auth");
-const uploadPdf = require("../middleware/pdfUpload");
-const {
-  createDigitalResource,
-  getDigitalResources,
-  approveDigitalResource,
-  rejectDigitalResource,
-} = require("../controllers/digitalResourceController");
+const pdfUpload = require("../middleware/pdfUpload");
+const { createResource, listResources, setApproval } = require("../controllers/digitalResourceController");
 
-router.get(
-  "/",
-  async (req, res, next) => {
-    if (
-      req.headers.authorization &&
-      req.headers.authorization.startsWith("Bearer ")
-    ) {
-      return protect(req, res, next);
-    }
-    return next();
-  },
-  getDigitalResources,
-);
+router.use(protect);
 
-router.post("/", protect, uploadPdf.single("file"), createDigitalResource);
-
-router.patch(
-  "/:id/approve",
-  protect,
-  restrictTo("librarian", "admin"),
-  approveDigitalResource,
-);
-
-router.patch(
-  "/:id/reject",
-  protect,
-  restrictTo("librarian", "admin"),
-  rejectDigitalResource,
-);
+router.get("/", listResources);
+router.post("/", restrictTo("librarian"), pdfUpload.single("pdf"), createResource);
+router.patch("/:id/approval", restrictTo("librarian"), setApproval);
 
 module.exports = router;

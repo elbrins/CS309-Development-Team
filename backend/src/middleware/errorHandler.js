@@ -17,8 +17,7 @@ module.exports = (err, req, res, next) => {
       : "This value already exists";
   } else if (err.name === "MulterError") {
     status = 400;
-    message = err.code === "LIMIT_FILE_SIZE" ? "File is too large (max 5 MB)" : err.message;
-  }
+    message = err.field === "pdf" ? "The PDF must be 15 MB or smaller." : "The image must be 5 MB or smaller.";  }
 
   if (status >= 500) {
     console.error(err); // real error stays in the server log

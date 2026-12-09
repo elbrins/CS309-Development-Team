@@ -44,7 +44,7 @@ function Login() {
   }
 
   if (error) {
-    return <ErrorBox title="Login failed" description={error} />;
+    return <ErrorBox title="Login failed" description={error} onRetry={() => setError("")} />;
   }
 
   return (

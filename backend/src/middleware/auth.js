@@ -14,7 +14,14 @@ exports.protect = async (req, res, next) => {
     req.user = user;
     next();
   } catch (err) {
-    res.status(401).json({ message: "Invalid or expired token" });
+    if (
+      err.name === "JsonWebTokenError" ||
+      err.name === "TokenExpiredError" ||
+      err.name === "NotBeforeError"
+    ) {
+      return res.status(401).json({ message: "Invalid or expired token" });
+    }
+    next(err);
   }
 };
 

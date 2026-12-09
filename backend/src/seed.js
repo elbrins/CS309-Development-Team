@@ -4,9 +4,9 @@ const User = require("./models/User");
 const Book = require("./models/Book");
 
 const seedUsers = [
-  { name: "Main Librarian", email: "librarian@library.edu", password: "Password123!", role: "librarian" },
-  { name: "Antonyous Student", email: "student1@library.edu", password: "Password123!", role: "student" },
-  { name: "Sara Student", email: "student2@library.edu", password: "Password123!", role: "student" },
+  { name: "Librarian2", email: "librarian2@library.edu", password: "Password@123", role: "librarian" },
+  { name: "Student1", email: "student1@library.edu", password: "Password@123", role: "student" },
+  { name: "Student2", email: "student2@library.edu", password: "Password@123", role: "student" },
 ];
 
 const seedBooks = [

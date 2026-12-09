@@ -1,4 +1,8 @@
 require("dotenv").config();
+if (!process.env.JWT_SECRET) {
+  console.error("Startup failed: JWT_SECRET is missing");
+  process.exit(1);
+}
 const app = require("./app");
 const connectDB = require("./config/db");
 

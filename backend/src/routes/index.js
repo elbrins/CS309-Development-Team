@@ -3,6 +3,7 @@ const bookRoutes = require("./bookRoutes");
 const reviewRoutes = require("./reviewRoutes");
 const uploadRoutes = require("./uploadRoutes");
 const profileRoutes = require("./profileRoutes");
+const digitalResourceRoutes = require("./digitalResourceRoutes");
 
 router.get("/health", (req, res) => {
   res.json({ status: "ok", time: new Date().toISOString() });
@@ -17,6 +18,6 @@ router.use("/uploads", uploadRoutes);
 router.use("/profile", profileRoutes);
 router.use("/reservations", require("./reservationRoutes"));
 router.use("/loans", require("./loanRoutes"));
-
+router.use("/digital", digitalResourceRoutes);
 
 module.exports = router;

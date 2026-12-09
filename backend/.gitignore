@@ -1,3 +1,10 @@
 node_modules/
 .env
-uploads/
+.env.*
+!.env.example
+build/
+.idea/
+.vscode/
+.postman/
+backend/uploads/
+.DS_Store

@@ -1,388 +1,166 @@
+# Smart Library & E-Library
 
-# Smart Library Management System
+CS309 System Analysis and Design, Project 08. A web app that replaces paper borrowing logs: students search the catalog, see how many copies are available, reserve books through a basket, and review books after returning them. Librarians manage books, check reservations out as loans, record returns, and approve digital resources.
 
-A web-based library management system developed as part of the **CS309 – System Design** university course.
-
-The system provides an integrated platform for students and librarians to manage books, reservations, borrowing, returns, and book reviews.
-
----
-
-## Project Information
-
-| Detail | Information |
-|---|---|
-| Project | Smart Library Management System |
-| Course | CS309 – System Design |
-| Team Group | 3 |
-| Team Size | 6 Members |
-| Team Leader | Muhammad Kamal |
-| Submission | Week 2 |
-| Deadline | Wednesday, 2 December 2026 |
-
----
-
-## Project Overview
-
-The Smart Library Management System aims to simplify library operations by providing a centralized web application for students and librarians.
-
-Students can browse available books, search and filter the library catalogue, reserve books, track their reservations and loans, and review books they have returned.
-
-Librarians can manage the book catalogue, process student reservations, check out books, and record book returns.
-
-The application follows a client-server architecture, with a React frontend communicating with a Node.js and Express backend through RESTful APIs. MongoDB is used for data persistence.
-
----
-
-## User Roles
-
-### 1. Student
-
-- Register and log in.
-- Browse and search the book catalogue.
-- Filter books by category and availability.
-- View individual book information.
-- Add books to a reservation basket.
-- Submit reservations.
-- View personal reservations and borrowing history.
-- Cancel pending reservations.
-- View loan due dates.
-- Review books after returning them.
-
-### 2. Librarian
-
-- Register and log in.
-- View and manage the book catalogue.
-- Add new books.
-- Update existing book information.
-- Delete books.
-- Upload book cover images.
-- View and manage reservations.
-- Check out reserved books.
-- View active loans.
-- Process book returns.
-
-Both roles become active immediately after registration. There is no administrator role.
-
----
-
-## Main Features
-
-### Authentication and Authorization
-
-- User registration and login.
-- JWT-based authentication.
-- Password hashing.
-- Role-based authorization.
-- Protected frontend routes.
-
-### Book Management
-
-- Browse the library catalogue.
-- Search by book title or author.
-- Filter by category and availability.
-- View individual book information.
-- Create, update, and delete books (librarian).
-- Upload book cover images.
-
-### Reservations
-
-- Reservation basket.
-- Submit multiple books in one reservation.
-- All-or-nothing reservation processing.
-- Handle unavailable books using HTTP 409 responses.
-- View personal reservations.
-- Cancel pending reservations.
-
-### Borrowing and Returns
-
-- Librarian checkout functionality.
-- Automatic loan creation.
-- Fixed loan period of 14 days.
-- Track active loans and due dates.
-- Process book returns.
-- Automatically update available book copies.
-
-### Book Reviews
-
-- Students can review books they have returned.
-- Ratings from 1 to 5.
-- Written review comments.
-- One review per student per book.
-
----
-
-## Technology Stack
-
-### Frontend
-
-- React.js
-- JavaScript
-- React Router
-- HTML5
-- CSS3
-
-### Backend
-
-- Node.js
-- Express.js
-- MongoDB
-- Mongoose
-- JSON Web Tokens (JWT)
-- bcryptjs
-- Multer
-
-### Development and Testing
-
-- Git and GitHub
-- Postman
-- Visual Studio Code
-- npm
-
----
-
-## Project Structure
-
-```text
-CS309-Development-Team/
-│
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── app.js
-│   │   ├── server.js
-│   │   └── seed.js
-│   ├── uploads/
-│   └── package.json
-│
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   └── package.json
-│
-├── docs/
-│   └── API_CONTRACT.md
-│
-├── postman/
-│
-├── README.md
-│
-└── .gitignore
-```
-
----
-
-## Installation and Setup
-
-### Prerequisites
-
-Make sure you have installed:
-
-- Node.js
-- npm
-- MongoDB (local installation or MongoDB Atlas account)
-- Git
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/elbrins/CS309-Development-Team.git
-```
-
-Navigate into the project directory:
-
-```bash
-cd CS309-Development-Team
-```
-
-### 2. Backend Setup
-
-Navigate to the backend directory:
-
-```bash
-cd backend
-```
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Create a `.env` file inside the backend directory and configure the required environment variables according to the backend configuration.
-
-Example:
-
-```env
-PORT=5000
-CLIENT_URL=http://localhost:3000
-```
-
-Add the MongoDB connection string and JWT secret using the exact variable names expected by the backend.
-
-Start the backend:
-
-```bash
-npm run dev
-```
-
-The backend should run at:
-
-```text
-http://localhost:5000
-```
-
-The API base URL is:
-
-```text
-http://localhost:5000/api
-```
-
-### 3. Frontend Setup
-
-Open a second terminal and navigate to the frontend directory:
-
-```bash
-cd frontend
-```
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Start the React development server:
-
-```bash
-npm start
-```
-
-The frontend should open at:
-
-```text
-http://localhost:3000
-```
-
----
-
-## API Documentation
-
-The backend exposes RESTful API endpoints under:
-
-```text
-http://localhost:5000/api
-```
-
-The API contract is maintained in:
-
-`docs/API_CONTRACT.md`
-
-### Main API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/auth/register` | Register a user |
-| POST | `/auth/login` | Authenticate a user |
-| GET | `/auth/me` | Get current user |
-| GET | `/books` | Get books |
-| GET | `/books/:id` | Get book details |
-| POST | `/books` | Create a book |
-| PUT | `/books/:id` | Update a book |
-| DELETE | `/books/:id` | Delete a book |
-| POST | `/books/:id/cover` | Upload a book cover |
-| GET | `/books/:id/reviews` | Get book reviews |
-| POST | `/books/:id/reviews` | Submit a book review |
-| POST | `/reservations` | Submit a reservation |
-| GET | `/reservations/mine` | Get personal reservations |
-| GET | `/reservations` | Get all reservations |
-| PATCH | `/reservations/:id/cancel` | Cancel a reservation |
-| POST | `/reservations/:id/checkout` | Check out a reservation |
-| GET | `/loans/mine` | Get personal loans |
-| GET | `/loans` | Get active loans |
-| POST | `/loans/:id/return` | Return a borrowed book |
-
-All protected endpoints require a JWT access token:
-
-```http
-Authorization: Bearer <token>
-```
-
-For detailed request bodies, response structures, authorization rules, and error handling, refer to `docs/API_CONTRACT.md`.
-
----
-
-## Important Business Rules
-
-1. Only two user roles exist: `student` and `librarian`.
-2. Both roles become active immediately after registration.
-3. Reservations are processed using an all-or-nothing approach.
-4. If any requested book is unavailable, the entire reservation fails with HTTP 409 and the unavailable book IDs are returned.
-5. Each successful reservation reduces the available copies of each reserved book by one.
-6. The loan period is 14 days.
-7. Only librarians can check out reservations and process returns.
-8. Returning a book increases its available copy count.
-9. Only students who have returned a book can review it.
-10. Each student can submit only one review per book.
-
----
-
-## Testing
-
-The backend API can be tested using Postman.
-
-The main testing scenarios include:
-
-- User registration and authentication.
-- JWT authentication and protected endpoints.
-- Role-based access restrictions.
-- Book creation, retrieval, updating, and deletion.
-- Book cover uploads.
-- Reservation submission and unavailable-book conflicts.
-- Reservation cancellation.
-- Librarian checkout.
-- Loan creation and book returns.
-- Review authorization and duplicate review prevention.
-
----
-
-## Final Demonstration Workflow
-
-The final end-to-end browser demonstration follows this sequence:
-
-1. A student logs in and browses the catalogue.
-2. The student adds available books to the reservation basket.
-3. The student submits the reservation.
-4. A librarian logs in and views pending reservations.
-5. The librarian checks out the reservation.
-6. The student borrows the book.
-7. The librarian processes the return.
-8. The system updates the available book copies.
-9. The student submits a review for the returned book.
-
----
-
-## Development Status
-
-The project is being developed incrementally.
-
-The backend provides RESTful API functionality, while the frontend is being integrated with the backend to replace mock data with real database-backed operations.
-
-The API contract serves as the reference for communication between the frontend and backend.
-
----
+**Live demo**
+- Frontend: `<add the deployed frontend link before submission>`
+- API: `<add the deployed API link before submission>` (health check: `/api/health`)
 
 ## Team
 
-Developed by **CS309 Development Team – Group 3** as part of the CS309 System Design course.
+| Member | Role |
+|---|---|
+| Muhammad Kamal | Team leader, backend and DevOps |
+| Antonyos | Backend |
+| Mohamed Nader | Frontend |
+| Alaa | Frontend |
+| Radwa | Frontend |
+| Rawda | Frontend |
 
-**Team Leader:** Muhammad Kamal
+## Features
 
-**Repository:** https://github.com/elbrins/CS309-Development-Team
+**Student:** register and log in, edit profile, search and filter the catalog, open a book page, add books to a reservation basket, submit one reservation, cancel a pending reservation, see loans and due dates, review a book after returning it, read approved digital resources.
 
-**Course:** CS309 – System Design
+**Librarian:** add, edit and delete books with a cover image, see pending reservations and check them out (due in 14 days), record returns (stock goes back up), upload digital PDFs (cover page only) and approve or reject them.
 
-**Academic Year:** 2026
+**Guest:** browse the catalog and read reviews.
+
+## Tech stack
+
+React (Create React App) with React Router, Node.js with Express 5, MongoDB with Mongoose, JWT authentication, bcrypt password hashing, multer for uploads, Cloudinary for cover images.
+
+## Project structure
+
+```
+backend/
+  src/
+    app.js, server.js, seed.js
+    config/        database connection
+    routes/        which URL goes to which controller
+    controllers/   the logic of each endpoint
+    models/        Mongoose schemas (User, Book, Review, Reservation, Loan, DigitalResource)
+    middleware/    auth (protect, restrictTo), upload, error handling
+    utils/         AppError, Cloudinary helper
+frontend/
+  src/
+    api.js         every request to the backend goes through here
+    context/       logged-in user, reservation basket
+    pages/, components/
+docs/              API_CONTRACT.md
+```
+
+## Run it locally
+
+**Requirements:** Node.js 22 (Mongoose 9 needs 20.19 or newer), a MongoDB Atlas database (free), and optionally a Cloudinary account.
+
+**Backend**
+```powershell
+cd backend
+npm install
+Copy-Item .env.example .env      # then fill in the values
+npm run seed                     # demo accounts and books, run once on an empty database
+npm run dev                      # http://localhost:5000
+```
+
+**Frontend**
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm start                        # http://localhost:3000
+```
+
+**Backend environment variables** (`backend/.env`, template in `backend/.env.example`)
+
+| Variable | Meaning |
+|---|---|
+| `PORT` | Server port (default 5000; hosts set it themselves) |
+| `MONGODB_URI` | MongoDB connection string, including the database name |
+| `JWT_SECRET` | Long random secret that signs login tokens. The server refuses to start without it |
+| `JWT_EXPIRES_IN` | Token lifetime, for example `7d` |
+| `CLIENT_URL` | The exact frontend address allowed by CORS, no trailing slash (default `http://localhost:3000`) |
+| `NODE_ENV` | `development` or `production` (production hides error stack traces) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cover image storage. If any is missing, covers are saved on the local disk instead |
+
+**Frontend environment variable** (`frontend/.env`)
+
+| Variable | Meaning |
+|---|---|
+| `REACT_APP_API_URL` | Backend address, ending in `/api` (default `http://localhost:5000/api`). It is read when the app is built |
+
+Never commit `.env` files or `node_modules`.
+
+## Sample test accounts (created by `npm run seed`)
+
+| Role | Email | Password |
+|---|---|---|
+| Librarian | `librarian@library.edu` | `Password123!` |
+| Student | `student1@library.edu` | `Password123!` |
+| Student | `student2@library.edu` | `Password123!` |
+
+## Roles and permissions
+
+There are two roles, **student** and **librarian**, chosen at registration. The brief names only these two roles, so there is no admin, and anyone can register as a librarian. This is a deliberate design decision for the course demo. Permissions are enforced on the server (`protect` and `restrictTo` middleware), not only in the interface.
+
+| Action | Guest | Student | Librarian |
+|---|---|---|---|
+| Browse books, read reviews | yes | yes | yes |
+| Register, log in | yes | yes | yes |
+| View and edit own profile | 401 | yes | yes |
+| Add, edit, delete books, upload covers | 401 | 403 | yes |
+| Reserve books, view own reservations and loans | 401 | yes | 403 |
+| Cancel a reservation | 401 | own, pending only | 403 |
+| See all reservations and loans | 401 | 403 | yes |
+| Check out a reservation, record a return | 401 | 403 | yes |
+| Write a review | 401 | only after returning that book | 403 |
+| Delete a review | 401 | own only | any |
+| View digital resources | 401 | approved only | all |
+| Upload, approve or reject a digital resource | 401 | 403 | yes |
+
+401 means not logged in, 403 means logged in with the wrong role.
+
+## API overview
+
+All paths start with `/api`. Details are in `docs/API_CONTRACT.md`.
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/health` | anyone |
+| POST | `/auth/register`, `/auth/login` | anyone |
+| GET | `/auth/me` | logged in |
+| GET, PUT | `/profile` | logged in (only the name is editable) |
+| GET | `/books` (query: `search`, `category`, `available`, `page`, `limit`), `/books/:id` | anyone |
+| POST, PUT, DELETE | `/books`, `/books/:id` | librarian |
+| POST | `/uploads/cover` (multipart: `cover` and `bookId`) | librarian |
+| GET | `/books/:bookId/reviews` | anyone |
+| POST | `/books/:bookId/reviews` | student who returned the book |
+| DELETE | `/reviews/:id` | owner or librarian |
+| POST | `/reservations` | student |
+| GET | `/reservations/mine` | student |
+| GET | `/reservations?status=` | librarian |
+| PATCH | `/reservations/:id/cancel` | student |
+| POST | `/reservations/:id/checkout` | librarian |
+| GET | `/loans/mine` | student |
+| GET | `/loans?status=active` | librarian |
+| POST | `/loans/:id/return` | librarian |
+| GET | `/digital` | logged in |
+| POST | `/digital` (multipart: `bookId` and `pdf`) | librarian |
+| PATCH | `/digital/:id/approval` (`{ "approved": true }`) | librarian |
+
+## Business rules
+
+- Reserving holds one copy of each book, so the available count drops. Cancelling or returning gives it back. Checkout does not change the stock.
+- A reservation is all-or-nothing: if any book has no copy left, nothing is held and the response lists `unavailableBookIds`, so the student knows what to remove from the basket.
+- A student cannot reserve a book they already hold (a pending reservation or an unreturned loan).
+- Checkout creates one loan per book, due in 14 days. A reservation becomes `returned` when all its loans are returned.
+- Stock changes use atomic MongoDB updates, so two students cannot take the last copy at the same time.
+- Only a student who returned a book can review it.
+- The reservation basket lives in the browser. Only the final submit is stored.
+- Digital resources are PDFs of a book's cover page, uploaded by a librarian and visible to students only after a librarian approves them.
+
+## Known limitations
+
+- Digital PDFs are stored on the server's disk. Free hosting often wipes the disk on redeploy, so uploaded PDFs may need re-uploading. Covers are on Cloudinary and are not affected.
+- A free-tier API sleeps after a period without traffic. The first request can take about a minute.
+- No fines, notifications or reservation queue. The brief does not require them.
+- Backend tests are manual (Postman); the frontend has a few Jest tests.
